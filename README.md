@@ -16,6 +16,10 @@ go install github.com/driver2000/sugoku/cmd/sugoku@latest
 
 Needs Go 1.27 and a terminal of at least 60x24.
 
+Colors come from a [bubbletint](https://github.com/lrstanley/bubbletint) theme. By default sugoku uses Catppuccin:
+Mocha on a dark terminal, Latte on a light one. Pick another with `-theme <id>`, for example
+`sugoku -theme tokyo_night`.
+
 ## Controls
 
 | Where | Keys |

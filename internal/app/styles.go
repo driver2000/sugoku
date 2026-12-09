@@ -9,55 +9,56 @@ import (
 	tint "github.com/lrstanley/bubbletint/v2"
 )
 
-// theme is the one tint every color comes from.
-var theme = tint.TintRosePine
-
-// The single palette. Every style in the program is derived from the theme.
+// The palette and the styles derived from it; SetTheme fills them in.
 var (
-	colAccent  color.Color = theme.Blue // player digits
-	colGiven   color.Color = theme.Fg
-	colMachine color.Color = theme.Purple // solved by the machine
-	colError   color.Color = theme.Red
-	colSuccess color.Color = theme.Cyan
-	colWarn    color.Color = theme.Yellow
-	colMuted   color.Color = theme.BrightBlack
-	colLine    color.Color = theme.White
-	colDark    color.Color = theme.Bg
-	colPeer    color.Color = tint.Lighten(theme.Bg, 0.05)
-	colSame    color.Color = tint.Lighten(theme.Bg, 0.12)
+	colAccent, colGiven, colMachine, colError, colSuccess color.Color
+	colWarn, colMuted, colLine, colDark, colPeer, colSame color.Color
+
+	styleTitle, styleLogo, styleMuted, styleLine, styleError, styleOK lipgloss.Style
+	styleItem, styleItemSel, styleItemHover                           lipgloss.Style
+	styleButton, styleButtonHover, styleDialog, styleToast            lipgloss.Style
+	styleCell, styleCellEmpty, styleCellGiven                         lipgloss.Style
+	styleCellUser, styleCellMachine, styleBoard                       lipgloss.Style
 )
 
-var (
-	styleTitle = lipgloss.NewStyle().Bold(true).Foreground(colWarn)
-	styleLogo  = lipgloss.NewStyle().Bold(true).Foreground(colAccent)
-	styleMuted = lipgloss.NewStyle().Foreground(colMuted)
-	styleLine  = lipgloss.NewStyle().Foreground(colLine)
-	styleError = lipgloss.NewStyle().Foreground(colError)
-	styleOK    = lipgloss.NewStyle().Foreground(colSuccess).Bold(true)
+func init() { SetTheme(tint.TintCatppuccinMocha) }
 
-	styleItem      = lipgloss.NewStyle().Padding(0, 2)
-	styleItemSel   = styleItem.Foreground(colDark).Background(colWarn).Bold(true)
+// SetTheme makes every color in the program come from tint t. Call it before
+// the model is created.
+func SetTheme(t *tint.Tint) {
+	shade := tint.Lighten
+	if !t.Dark {
+		shade = tint.Darken
+	}
+	colAccent, colGiven, colMachine = t.Blue, t.Fg, t.Purple
+	colError, colSuccess, colWarn = t.Red, t.Cyan, t.Yellow
+	colMuted, colLine, colDark = t.BrightBlack, t.White, t.Bg
+	colPeer, colSame = shade(t.Bg, 0.05), shade(t.Bg, 0.12)
+
+	styleTitle = lipgloss.NewStyle().Bold(true).Foreground(colWarn)
+	styleLogo = lipgloss.NewStyle().Bold(true).Foreground(colAccent)
+	styleMuted = lipgloss.NewStyle().Foreground(colMuted)
+	styleLine = lipgloss.NewStyle().Foreground(colLine)
+	styleError = lipgloss.NewStyle().Foreground(colError)
+	styleOK = lipgloss.NewStyle().Foreground(colSuccess).Bold(true)
+
+	styleItem = lipgloss.NewStyle().Padding(0, 2)
+	styleItemSel = styleItem.Foreground(colDark).Background(colWarn).Bold(true)
 	styleItemHover = styleItem.Foreground(colDark).Background(colMuted)
 
-	styleButton      = lipgloss.NewStyle().Padding(0, 1).Foreground(colDark).Background(colLine)
+	styleButton = lipgloss.NewStyle().Padding(0, 1).Foreground(colDark).Background(colLine)
 	styleButtonHover = styleButton.Background(colWarn)
 
-	styleDialog = lipgloss.NewStyle().
-			Border(lipgloss.RoundedBorder()).
-			BorderForeground(colWarn).
-			Padding(1, 3)
-	styleToast = lipgloss.NewStyle().
-			Border(lipgloss.RoundedBorder()).
-			BorderForeground(colSuccess).
-			Padding(0, 2)
-	styleBoard = lipgloss.NewStyle()
+	styleDialog = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(colWarn).Padding(1, 3)
+	styleToast = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(colSuccess).Padding(0, 2)
 
-	styleCell        = lipgloss.NewStyle().Align(lipgloss.Center)
-	styleCellEmpty   = styleCell.Foreground(colMuted)
-	styleCellGiven   = styleCell.Foreground(colGiven).Bold(true)
-	styleCellUser    = styleCell.Foreground(colAccent)
+	styleBoard = lipgloss.NewStyle()
+	styleCell = lipgloss.NewStyle().Align(lipgloss.Center)
+	styleCellEmpty = styleCell.Foreground(colMuted)
+	styleCellGiven = styleCell.Foreground(colGiven).Bold(true)
+	styleCellUser = styleCell.Foreground(colAccent)
 	styleCellMachine = styleCell.Foreground(colMachine)
-)
+}
 
 // cellView says how one cell must be drawn.
 type cellView struct {

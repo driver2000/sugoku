@@ -2,6 +2,7 @@
 package main
 
 import (
+	"flag"
 	"fmt"
 	"os"
 
@@ -19,6 +20,13 @@ func main() {
 }
 
 func run() error {
+	id := flag.String("theme", "", "color theme id, e.g. catppuccin_mocha (default: Catppuccin matching the terminal)")
+	flag.Parse()
+	t, err := pickTheme(*id)
+	if err != nil {
+		return err
+	}
+	app.SetTheme(t)
 	path, err := store.DefaultPath()
 	if err != nil {
 		return err
