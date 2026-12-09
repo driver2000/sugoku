@@ -1,19 +1,6 @@
 # sugoku
 
-```text
-  ┌─────┐ ┌─────┐ ┌─────┐
-  │  5  │ │  3  │ │  7  │
-  └─────┘ └─────┘ └─────┘
-  ┌─────┐ ┌─────┐ ┌─────┐
-  │  6  │ │  9  │ │  1  │
-  └─────┘ └─────┘ └─────┘
-  ┌─────┐ ┌─────┐ ┌─────┐
-  │  2  │ │  8  │ │  4  │
-  └─────┘ └─────┘ └─────┘
-
-   S   U   G   O   K   U
- sudoku for the terminal
-```
+<p align="center"><img src="docs/logo.svg" alt="sugoku logo" width="300"></p>
 
 A terminal Sudoku game written in Go with [Bubble Tea](https://github.com/charmbracelet/bubbletea) and [bloom](https://bloomfx.dev).
 It is a rewrite of a C++ university project from 2007-08 ([driver2000/Sudoku](https://github.com/driver2000/Sudoku)).
