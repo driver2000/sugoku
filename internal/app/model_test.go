@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"path/filepath"
 	"testing"
 	"time"
@@ -218,6 +219,31 @@ func TestSaveLoadRoundTrip(t *testing.T) {
 	}
 }
 
+func TestSaveAsksBeforeReplacingOtherGame(t *testing.T) {
+	m := newModel(t)
+	press(m, keyEnter, keySave, chr('a'), keyEnter)
+	runProgress(t, m)
+	first, err := m.st.Load(context.Background(), "a")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	m.activateMenu(0) // a new, unnamed classic game
+	m.g.Select(sudoku.PosOf(0, 2))
+	press(m, chr('4'), keySave, chr('a'), keyEnter)
+	if m.prog != nil || m.inputEr == "" {
+		t.Fatalf("replaced another game without asking: prog=%v err=%q", m.prog != nil, m.inputEr)
+	}
+	if g, _ := m.st.Load(context.Background(), "a"); g.Current != first.Current {
+		t.Fatal("first enter changed the stored game")
+	}
+	press(m, keyEnter)
+	runProgress(t, m)
+	if g, _ := m.st.Load(context.Background(), "a"); g.Current != m.g.cur {
+		t.Error("second enter did not replace the game")
+	}
+}
+
 func TestSaveRejectsBadName(t *testing.T) {
 	m := newModel(t)
 	press(m, keyEnter, keySave, chr('a'), chr('/'), keyEnter)
@@ -280,6 +306,9 @@ func TestReloadedMachineSolveIsNotAWin(t *testing.T) {
 	runProgress(t, m)
 	if !m.g.auto {
 		t.Fatal("reloaded machine-solved board lost its auto flag")
+	}
+	if m.g.machine.Clues() != 81-sudoku.Classic().Clues() {
+		t.Errorf("reloaded machine cells = %d", m.g.machine.Clues())
 	}
 	press(m, chr('1'))
 	if m.screen == screenWin {

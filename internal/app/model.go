@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"math/rand/v2"
 	"os"
@@ -106,6 +107,7 @@ type Model struct {
 	dlgP    anim.Presence
 	input   textinput.Model
 	inputEr string
+	replace string // taken save name the player already chose to overwrite
 
 	splash    anim.Presence
 	toast     anim.Presence
@@ -562,7 +564,7 @@ func (m *Model) closeDialog() tea.Cmd { return m.dlgP.Hide() }
 func (m *Model) openSave() tea.Cmd {
 	m.input.SetValue(m.g.name)
 	m.input.CursorEnd()
-	m.inputEr = ""
+	m.inputEr, m.replace = "", ""
 	return tea.Batch(m.openDialog(dlgSave), m.input.Focus())
 }
 
@@ -577,7 +579,7 @@ func (m *Model) dialogKey(msg tea.KeyPressMsg) tea.Cmd {
 		}
 		var c tea.Cmd
 		m.input, c = m.input.Update(msg)
-		m.inputEr = ""
+		m.inputEr, m.replace = "", ""
 		return c
 	}
 	switch s {
@@ -607,6 +609,14 @@ func (m *Model) submitSave() tea.Cmd {
 	if err := store.ValidName(name); err != nil {
 		m.inputEr = err.Error()
 		return nil
+	}
+	// Saving again under this game's own name is the normal case; any other
+	// existing save is only replaced on a second enter.
+	if name != m.g.name && name != m.replace {
+		if _, err := m.st.Load(context.Background(), name); !errors.Is(err, store.ErrNotFound) {
+			m.inputEr, m.replace = "Name already used: enter again to replace it", name
+			return nil
+		}
 	}
 	err := m.st.Save(context.Background(), store.Game{
 		Name: name, Givens: m.g.givens, Current: m.g.cur, Elapsed: m.g.elapsed,
@@ -651,7 +661,13 @@ func (m *Model) progressFrame(msg progressMsg) tea.Cmd {
 		g := newGame(l.Givens)
 		g.cur, g.saved, g.elapsed, g.name = l.Current, l.Current, l.Elapsed, l.Name
 		// A full board can only have been saved after the machine solved it.
-		g.auto = g.cur.Solved()
+		if g.auto = g.cur.Solved(); g.auto {
+			for p, v := range g.givens {
+				if v == 0 {
+					g.machine[p] = g.cur[p]
+				}
+			}
+		}
 		m.origin = originCustom
 		cmds = append(cmds, m.startPlay(g))
 	}

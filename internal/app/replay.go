@@ -29,16 +29,28 @@ type replay struct {
 // newReplay solves g and records the search. It returns the solver's error
 // (ErrInvalid or ErrNoSolution) when there is nothing to animate.
 func newReplay(g sudoku.Grid) (*replay, error) {
-	target, err := solver.Solve(g)
-	if err != nil {
-		return nil, err
+	if !g.Valid() {
+		return nil, solver.ErrInvalid
 	}
-	return &replay{
-		events: slices.Collect(solver.Trace(g)),
-		speed:  defaultSpeed,
-		start:  g,
-		target: target,
-	}, nil
+	events := slices.Collect(solver.Trace(g))
+	target := g
+	for _, e := range events {
+		apply(&target, e)
+	}
+	// The trace ends on the solution, or with every placement undone.
+	if !target.Full() {
+		return nil, solver.ErrNoSolution
+	}
+	return &replay{events: events, speed: defaultSpeed, start: g, target: target}, nil
+}
+
+// apply puts event e on cur.
+func apply(cur *sudoku.Grid, e solver.Event) {
+	if e.Kind == solver.Place {
+		cur[e.Pos] = e.Val
+	} else {
+		cur[e.Pos] = 0
+	}
 }
 
 func (r *replay) faster() { r.speed = min(r.speed+1, len(speeds)-1) }
@@ -61,11 +73,7 @@ func (r *replay) advance(cur *sudoku.Grid) {
 		}
 		e := r.events[r.next]
 		r.next++
-		if e.Kind == solver.Place {
-			cur[e.Pos] = e.Val
-		} else {
-			cur[e.Pos] = 0
-		}
+		apply(cur, e)
 		r.flash[e.Pos] = flashFrames
 		r.kind[e.Pos] = e.Kind
 	}

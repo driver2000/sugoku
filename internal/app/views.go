@@ -212,15 +212,8 @@ func (m *Model) playView() bloom.Child {
 	spec := m.playSpec()
 
 	status := fmt.Sprintf(" %s  ·  %d/81", fmtDuration(g.elapsed), g.cur.Clues())
-	switch {
-	case m.replay != nil:
-		status = fmt.Sprintf(" Solving…  speed %d/%d  (+/- speed, enter skip)", m.replay.speed+1, len(speeds))
-	case m.screen == screenWin:
-		status = " Solved!  enter: new game · esc: menu"
-	case g.auto:
-		status = " Solved by the machine"
-	case g.assist:
-		status += "  ·  conflicts: on"
+	if st := m.playState(); st != "" {
+		status += "  ·  " + st
 	}
 	if g.name != "" {
 		status += "  ·  " + g.name
@@ -236,6 +229,27 @@ func (m *Model) playView() bloom.Child {
 		bloom.Fill(bloom.Centered(m.board(spec))),
 		bloom.Auto(bloom.Text(helpText).Trusted()).Collapsible(1),
 	)
+}
+
+// playState names what is special about the play screen right now, "" when
+// nothing is. Both interfaces show it next to the timer.
+func (m *Model) playState() string {
+	short := m.width < 100 // the long hints would squeeze the timer
+	switch {
+	case m.replay != nil && short:
+		return fmt.Sprintf("Solving %d/%d", m.replay.speed+1, len(speeds))
+	case m.replay != nil:
+		return fmt.Sprintf("Solving… speed %d/%d (+/- speed, enter skip)", m.replay.speed+1, len(speeds))
+	case m.screen == screenWin && short:
+		return "Solved! enter: new"
+	case m.screen == screenWin:
+		return "Solved! enter: new game · esc: menu"
+	case m.g.auto:
+		return "Solved by the machine"
+	case m.g.assist:
+		return "conflicts: on"
+	}
+	return ""
 }
 
 // --- board ------------------------------------------------------------
