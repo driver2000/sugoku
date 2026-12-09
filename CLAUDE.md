@@ -8,7 +8,6 @@ Terminal Sudoku in Go (Bubble Tea v2 + bloom). Layout and controls: see README.m
 go run ./cmd/sugoku            # classic UI
 go run ./cmd/sugoku --modern   # modern UI
 go test ./...
-go test -bench . -run '^$' ./internal/solver
 ```
 
 Needs Go 1.27 and a terminal of at least 60x24.
