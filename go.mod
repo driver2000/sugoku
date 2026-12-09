@@ -8,6 +8,7 @@ require (
 	charm.land/bubbletea/v2 v2.3.0
 	charm.land/lipgloss/v2 v2.1.1
 	github.com/lrstanley/bubbletint/v2 v2.1.0
+	github.com/stretchr/testify v1.12.1
 	modernc.org/sqlite v1.64.0
 )
 
@@ -34,6 +35,7 @@ require (
 	github.com/rivo/uniseg v0.4.8-0.20261110175422-3a370411ca06 // indirect
 	github.com/sahilm/fuzzy v0.1.3 // indirect
 	github.com/xo/terminfo v1.3.1 // indirect
+	go.yaml.in/yaml/v3 v3.0.5 // indirect
 	golang.org/x/sync v0.25.0 // indirect
 	golang.org/x/sys v0.50.0 // indirect
 	modernc.org/libc v1.80.1 // indirect

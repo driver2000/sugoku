@@ -208,7 +208,7 @@ func (m *Model) syncLists() {
 	case screenDifficulty:
 		items := make([]entry, len(generator.Difficulties))
 		for i, d := range generator.Difficulties {
-			items[i] = entry{levelIcons[i] + "  " + d.String(), fmt.Sprintf("%d clues", d.Clues())}
+			items[i] = entry{levelIcons[i] + "  " + string(d), fmt.Sprintf("%d clues", generator.Clues[d])}
 		}
 		m.fit(&m.diffL, items, m.diffSel, m.menuWidth(), len(items)*rows, roomy)
 	case screenLoad:

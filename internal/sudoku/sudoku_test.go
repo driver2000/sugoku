@@ -1,10 +1,11 @@
 package sudoku
 
 import (
-	"errors"
-	"slices"
 	"strings"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestAllowed(t *testing.T) {
@@ -26,9 +27,7 @@ func TestAllowed(t *testing.T) {
 		{"ten out of range", PosOf(4, 4), 10, false},
 	}
 	for _, tt := range tests {
-		if got := g.Allowed(tt.p, tt.v); got != tt.want {
-			t.Errorf("%s: Allowed(%d, %d) = %v, want %v", tt.name, tt.p, tt.v, got, tt.want)
-		}
+		assert.Equal(t, tt.want, g.Allowed(tt.p, tt.v), tt.name)
 	}
 }
 
@@ -53,28 +52,17 @@ func TestConflicts(t *testing.T) {
 		for p, v := range tt.cells {
 			g[p] = v
 		}
-		got := g.Conflicts()
-		if !slices.Equal(got, tt.want) {
-			t.Errorf("%s: Conflicts = %v, want %v", tt.name, got, tt.want)
-		}
-		if g.Valid() != (len(tt.want) == 0) {
-			t.Errorf("%s: Valid = %v disagrees with Conflicts", tt.name, g.Valid())
-		}
+		assert.Equal(t, tt.want, g.Conflicts(), tt.name)
+		assert.Equal(t, len(tt.want) == 0, g.Valid(), tt.name)
 	}
-	if c := Classic().Conflicts(); len(c) != 0 {
-		t.Errorf("classic puzzle has conflicts %v", c)
-	}
+	assert.Empty(t, Classic().Conflicts())
 }
 
 func TestParseRoundTrip(t *testing.T) {
 	const s = "530070000600195000098000060800060003400803001700020006060000280000419005000080079"
 	g, err := Parse("\n" + s + "\r\n")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if g.String() != s {
-		t.Errorf("String() = %s, want %s", g.String(), s)
-	}
+	require.NoError(t, err)
+	assert.Equal(t, s, g.String())
 }
 
 func TestParseRejects(t *testing.T) {
@@ -86,28 +74,22 @@ func TestParseRejects(t *testing.T) {
 		"empty":    "",
 		"inner sp": digits[:40] + " " + digits[41:],
 	} {
-		if _, err := Parse(in); !errors.Is(err, ErrFormat) {
-			t.Errorf("%s: err = %v, want ErrFormat", name, err)
-		}
+		_, err := Parse(in)
+		assert.ErrorIs(t, err, ErrFormat, name)
 	}
 }
 
 func TestClassic(t *testing.T) {
 	g := Classic()
-	if !g.Valid() {
-		t.Error("classic puzzle is not valid")
-	}
-	if g.Clues() != 30 {
-		t.Errorf("classic clues = %d, want 30", g.Clues())
-	}
-	if g.Full() || g.Solved() {
-		t.Error("classic puzzle reported as full")
-	}
+	assert.True(t, g.Valid())
+	assert.Equal(t, 30, g.Clues())
+	assert.False(t, g.Full())
+	assert.False(t, g.Solved())
 }
 
 func TestPos(t *testing.T) {
 	p := PosOf(4, 7)
-	if p.Row() != 4 || p.Col() != 7 || p.Box() != 5 {
-		t.Errorf("PosOf(4,7) = row %d col %d box %d", p.Row(), p.Col(), p.Box())
-	}
+	assert.Equal(t, 4, p.Row())
+	assert.Equal(t, 7, p.Col())
+	assert.Equal(t, 5, p.Box())
 }

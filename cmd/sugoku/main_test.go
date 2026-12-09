@@ -1,22 +1,26 @@
 package main
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
 
 func TestPickTheme(t *testing.T) {
 	got, err := pickTheme("catppuccin_latte")
-	if err != nil || got.ID != "catppuccin_latte" {
-		t.Fatalf("pickTheme(latte) = %v, %v", got, err)
-	}
-	if auto, err := pickTheme(""); auto != nil || err != nil {
-		t.Errorf("pickTheme(\"\") = %v, %v, want nil, nil", auto, err)
-	}
-	if _, err := pickTheme("nope"); err == nil {
-		t.Error("unknown theme accepted")
-	}
+	require.NoError(t, err)
+	require.Equal(t, "catppuccin_latte", got.ID)
+
+	auto, err := pickTheme("")
+	assert.NoError(t, err)
+	assert.Nil(t, auto)
+
+	_, err = pickTheme("nope")
+	assert.Error(t, err)
 }
 
 func TestCatppuccin(t *testing.T) {
-	if catppuccin(true).ID != "catppuccin_mocha" || catppuccin(false).ID != "catppuccin_latte" {
-		t.Error("wrong variant for the terminal background")
-	}
+	assert.Equal(t, "catppuccin_mocha", catppuccin(true).ID)
+	assert.Equal(t, "catppuccin_latte", catppuccin(false).ID)
 }

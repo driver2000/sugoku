@@ -362,13 +362,22 @@ func (m *Model) activateDifficulty(i int) tea.Cmd {
 	m.diffSel = i
 	m.origin = originRandom
 	m.difficulty = generator.Difficulties[i]
-	return m.startPlay(newGame(generator.Generate(m.rng, m.difficulty)))
+	return m.startRandom()
+}
+
+// startRandom starts a new puzzle of m.difficulty.
+func (m *Model) startRandom() tea.Cmd {
+	g, err := generator.Generate(m.rng, m.difficulty)
+	if err != nil {
+		return m.notify(err.Error())
+	}
+	return m.startPlay(newGame(g))
 }
 
 // newGameAgain starts another game like the one just finished.
 func (m *Model) newGameAgain() tea.Cmd {
 	if m.origin == originRandom {
-		return m.startPlay(newGame(generator.Generate(m.rng, m.difficulty)))
+		return m.startRandom()
 	}
 	m.g.Restart()
 	m.g.saved = m.g.cur

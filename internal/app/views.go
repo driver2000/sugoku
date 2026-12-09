@@ -140,7 +140,7 @@ func (m *Model) menuView() bloom.Child {
 func (m *Model) difficultyView() bloom.Child {
 	items := make([]string, len(generator.Difficulties))
 	for i, d := range generator.Difficulties {
-		items[i] = fmt.Sprintf("%-7s %d clues", d, d.Clues())
+		items[i] = fmt.Sprintf("%-7s %d clues", d, generator.Clues[d])
 	}
 	return bloom.Centered(bloom.Column(
 		bloom.Text("Random puzzle").Style(styleTitle),
