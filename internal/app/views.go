@@ -104,7 +104,7 @@ func logoView() bloom.Child {
 func (m *Model) splashView() bloom.Child {
 	return bloom.Centered(bloom.Column(
 		bloom.Present(m.splash, logoView(), fx.Slide{From: bloom.Left}),
-		bloom.Text("").Style(styleMuted),
+		bloom.Text(" "),
 		bloom.Text("press any key").Style(styleMuted),
 	).Align(bloom.Center))
 }
@@ -126,9 +126,9 @@ func choiceList(items []string, sel int, pick func(i int) tea.Cmd) bloom.Child {
 func (m *Model) menuView() bloom.Child {
 	return bloom.Centered(bloom.Column(
 		logoView(),
-		bloom.Text("").Style(styleMuted),
+		bloom.Text(" "),
 		choiceList(menuItems, m.menuSel, m.activateMenu),
-		bloom.Text("").Style(styleMuted),
+		bloom.Text(" "),
 		bloom.Text("↑/↓ choose · enter select · q quit").Style(styleMuted),
 	).Align(bloom.Center))
 }
@@ -140,9 +140,9 @@ func (m *Model) difficultyView() bloom.Child {
 	}
 	return bloom.Centered(bloom.Column(
 		bloom.Text("Random puzzle").Style(styleTitle),
-		bloom.Text("").Style(styleMuted),
+		bloom.Text(" "),
 		choiceList(items, m.diffSel, m.activateDifficulty),
-		bloom.Text("").Style(styleMuted),
+		bloom.Text(" "),
 		bloom.Text("enter select · esc back").Style(styleMuted),
 	).Align(bloom.Center))
 }
@@ -325,7 +325,7 @@ func (m *Model) dialogView() bloom.Child {
 	return bloom.Box(styleDialog, bloom.Column(
 		bloom.Text(title).Style(styleTitle),
 		bloom.Text(body),
-		bloom.Text(""),
+		bloom.Text(" "),
 		bloom.Row(
 			button("Yes (y)", m.confirmDialog), bloom.Text("  "),
 			button("No (n)", m.closeDialog),
