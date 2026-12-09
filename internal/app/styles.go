@@ -6,21 +6,25 @@ import (
 	"time"
 
 	"charm.land/lipgloss/v2"
+	tint "github.com/lrstanley/bubbletint/v2"
 )
 
-// The single palette. Every style in the program is derived from it.
+// theme is the one tint every color comes from.
+var theme = tint.TintRosePine
+
+// The single palette. Every style in the program is derived from the theme.
 var (
-	colAccent  color.Color = lipgloss.Color("#7aa2f7") // player digits
-	colGiven   color.Color = lipgloss.Color("#e0def4")
-	colMachine color.Color = lipgloss.Color("#c4a7e7") // solved by the machine
-	colError   color.Color = lipgloss.Color("#eb6f92")
-	colSuccess color.Color = lipgloss.Color("#9ccfd8")
-	colWarn    color.Color = lipgloss.Color("#f6c177")
-	colMuted   color.Color = lipgloss.Color("#6e6a86")
-	colLine    color.Color = lipgloss.Color("#908caa")
-	colDark    color.Color = lipgloss.Color("#191724")
-	colPeer    color.Color = lipgloss.Color("#26233a")
-	colSame    color.Color = lipgloss.Color("#403d52")
+	colAccent  color.Color = theme.Blue // player digits
+	colGiven   color.Color = theme.Fg
+	colMachine color.Color = theme.Purple // solved by the machine
+	colError   color.Color = theme.Red
+	colSuccess color.Color = theme.Cyan
+	colWarn    color.Color = theme.Yellow
+	colMuted   color.Color = theme.BrightBlack
+	colLine    color.Color = theme.White
+	colDark    color.Color = theme.Bg
+	colPeer    color.Color = tint.Lighten(theme.Bg, 0.05)
+	colSame    color.Color = tint.Lighten(theme.Bg, 0.12)
 )
 
 var (
