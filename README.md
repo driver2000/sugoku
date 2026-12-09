@@ -44,8 +44,9 @@ interface, which stays the default.
 
 - **The game never blocks a wrong move.** You can type a digit that breaks a rule and have to fix it yourself.
   Only the givens (the puzzle's own digits) are locked. Conflict highlighting is an opt-in assist (`c`).
-- **Every generated puzzle has exactly one solution.** Difficulty comes from the number of clues:
-  Easy 35, Medium 30, Hard 26, Expert 23.
+- **Every generated puzzle has exactly one solution.** Difficulty comes from the target number of clues:
+  Easy 35, Medium 30, Hard 26, Expert 23. A puzzle can keep a few extra clues when no more can be removed
+  without losing uniqueness.
 - Save, load and restart are core features. A saved game keeps the puzzle, your board and the elapsed time.
 
 ## Saved games
@@ -70,12 +71,12 @@ frame for the solve animation.
 ## Layout
 
 ```
-cmd/sugoku        entry point
-internal/sudoku   grid, rules, parsing, the classic puzzle
-internal/solver   pruned backtracking search, trace
+cmd/sugoku         entry point
+internal/sudoku    grid, rules, parsing, the classic puzzle
+internal/solver    pruned backtracking search, trace
 internal/generator unique-solution random puzzles
-internal/store    SQLite games and .su export
-internal/app      Bubble Tea model, views, animations
+internal/store     SQLite games and .su export
+internal/app       Bubble Tea model, views, animations
 ```
 
 ## Tests
