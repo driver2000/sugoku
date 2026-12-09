@@ -221,9 +221,6 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			cmds = append(cmds, c)
 		}
 	}
-	if m.modern {
-		m.syncLists()
-	}
 	if m.screen != m.prevScreen {
 		m.prevScreen = m.screen
 		if m.modern && m.screen != screenWin && m.screen != screenSplash {

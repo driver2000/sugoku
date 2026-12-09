@@ -49,6 +49,7 @@ func (m *Model) layout() bloom.Child {
 	var base bloom.Child
 	switch {
 	case m.modern:
+		m.syncLists()
 		base = m.modernScreen()
 	case m.screen == screenSplash:
 		base = m.splashView()
@@ -150,7 +151,7 @@ func (m *Model) difficultyView() bloom.Child {
 	).Align(bloom.Center))
 }
 
-func (m *Model) loadBody() bloom.Child {
+func (m *Model) loadView() bloom.Child {
 	var body bloom.Child = bloom.Text("No saved games").Style(styleMuted)
 	if len(m.saves) > 0 {
 		body = bloom.List(len(m.saves), func(i int) bloom.Child {
@@ -162,11 +163,6 @@ func (m *Model) loadBody() bloom.Child {
 				On(on.Click(func() tea.Cmd { m.loadSel = i; return m.loadSelected() }))
 		}).Keep(m.loadSel)
 	}
-	return body
-}
-
-func (m *Model) loadView() bloom.Child {
-	body := m.loadBody()
 	export := bloom.Text("[e] Export").Style(styleButton).HoverStyle(styleButtonHover).
 		On(on.Click(m.exportSelected))
 	return bloom.Column(

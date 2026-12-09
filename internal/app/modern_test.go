@@ -162,7 +162,7 @@ func TestModernLoadClickOnLaterPage(t *testing.T) {
 	}
 	m.openLoad()
 	m.loadSel = len(m.saves) - 1
-	m.Update(tea.WindowSizeMsg{Width: 100, Height: 24})
+	show(m)
 	if m.loadL.Paginator.Page == 0 {
 		t.Fatal("test needs the selection on a later page")
 	}
@@ -185,5 +185,14 @@ func TestModernLoadClickOnPageDots(t *testing.T) {
 	click(t, m, "•")
 	if m.prog != nil {
 		t.Errorf("clicking the page dots loaded %q", m.prog.loaded.Name)
+	}
+}
+
+func TestModernHeaderKeepsChipsWhole(t *testing.T) {
+	m := newModern(t, 60, 24)
+	m.activateMenu(0)
+	m.screen = screenWin
+	if head := show(m)[0]; !strings.Contains(head, "00:00") || !strings.Contains(head, "Solved! enter: new") {
+		t.Errorf("header chips are cut: %q", head)
 	}
 }

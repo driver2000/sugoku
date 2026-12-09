@@ -303,9 +303,14 @@ func (m *Model) modernPlay() bloom.Child {
 		chip(fmtDuration(g.elapsed), styleChip),
 		chip(fmt.Sprintf("%d/81", g.cur.Clues()), styleChip),
 	}
+	narrow := m.width < 100 // the long hints would squeeze the timer and clue chips
 	switch {
+	case m.replay != nil && narrow:
+		chips = append(chips, chip(fmt.Sprintf("Solving %d/%d", m.replay.speed+1, len(speeds)), styleChipHot))
 	case m.replay != nil:
 		chips = append(chips, chip(fmt.Sprintf("Solving… speed %d/%d (+/- speed, enter skip)", m.replay.speed+1, len(speeds)), styleChipHot))
+	case m.screen == screenWin && narrow:
+		chips = append(chips, chip("Solved! enter: new", styleChipHot))
 	case m.screen == screenWin:
 		chips = append(chips, chip("Solved! enter: new game · esc: menu", styleChipHot))
 	case g.auto:
