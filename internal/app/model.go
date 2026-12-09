@@ -177,7 +177,6 @@ func (m *Model) Quit() bool { return m.quit }
 func (m *Model) Init() tea.Cmd {
 	return tea.Batch(
 		m.ui.Init(),
-		tea.RequestBackgroundColor,
 		m.splash.Show(),
 		tea.Tick(2200*time.Millisecond, func(time.Time) tea.Msg { return splashDoneMsg{} }),
 	)

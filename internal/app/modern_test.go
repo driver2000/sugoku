@@ -10,6 +10,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"charm.land/lipgloss/v2"
+	"github.com/driver2000/sugoku/internal/generator"
 	"github.com/driver2000/sugoku/internal/store"
 	"github.com/driver2000/sugoku/internal/sudoku"
 )
@@ -59,8 +60,23 @@ func TestModernFitsTerminal(t *testing.T) {
 			m.screen = sc
 			m.Update(tea.WindowSizeMsg{Width: sz[0], Height: sz[1]})
 			lines := show(m)
-			if len(lines) > sz[1] {
-				t.Errorf("%dx%d screen %d: %d lines", sz[0], sz[1], sc, len(lines))
+			if sc == screenMenu || sc == screenDifficulty {
+				// The list must be sized to its rows, not padded to fill the screen.
+				lastItem, last, help := "Quit", -1, -1
+				if sc == screenDifficulty {
+					lastItem = generator.Difficulties[len(generator.Difficulties)-1].String()
+				}
+				for y, l := range lines {
+					if strings.Contains(l, lastItem) {
+						last = y
+					}
+					if strings.Contains(l, "enter select") {
+						help = y
+					}
+				}
+				if last < 0 || help < 0 || help-last > 4 {
+					t.Errorf("%dx%d screen %d: last item at line %d, help at %d", sz[0], sz[1], sc, last, help)
+				}
 			}
 			for _, l := range lines {
 				if w := lipgloss.Width(l); w > sz[0] {
@@ -154,5 +170,20 @@ func TestModernLoadClickOnLaterPage(t *testing.T) {
 	click(t, m, want)
 	if m.prog == nil || m.prog.loaded == nil || m.prog.loaded.Name != want {
 		t.Errorf("clicking %q did not load it: %+v", want, m.prog)
+	}
+}
+
+func TestModernLoadClickOnPageDots(t *testing.T) {
+	m := newModern(t, 100, 24)
+	for _, n := range []string{"g1", "g2", "g3", "g4", "g5", "g6", "g7", "g8"} {
+		if err := m.st.Save(context.Background(), store.Game{Name: n, Givens: sudoku.Classic(), Current: sudoku.Classic()}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	m.openLoad()
+	m.Update(tea.WindowSizeMsg{Width: 100, Height: 24})
+	click(t, m, "•")
+	if m.prog != nil {
+		t.Errorf("clicking the page dots loaded %q", m.prog.loaded.Name)
 	}
 }

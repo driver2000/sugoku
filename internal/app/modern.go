@@ -194,19 +194,23 @@ func (m *Model) fit(l *list.Model, items []entry, sel, width, height int, withDe
 // syncLists prepares the list of the current screen for drawing.
 func (m *Model) syncLists() {
 	roomy := m.height >= 32 // room for a description under each title
+	rows := 1
+	if roomy {
+		rows = 3
+	}
 	switch m.screen {
 	case screenMenu:
 		items := make([]entry, len(menuItems))
 		for i, label := range menuItems {
 			items[i] = entry{menuMeta[i].icon + "  " + label, menuMeta[i].hint}
 		}
-		m.fit(&m.menuL, items, m.menuSel, m.menuWidth(), len(items)*3, roomy)
+		m.fit(&m.menuL, items, m.menuSel, m.menuWidth(), len(items)*rows, roomy)
 	case screenDifficulty:
 		items := make([]entry, len(generator.Difficulties))
 		for i, d := range generator.Difficulties {
 			items[i] = entry{levelIcons[i] + "  " + d.String(), fmt.Sprintf("%d clues", d.Clues())}
 		}
-		m.fit(&m.diffL, items, m.diffSel, m.menuWidth(), len(items)*3, roomy)
+		m.fit(&m.diffL, items, m.diffSel, m.menuWidth(), len(items)*rows, roomy)
 	case screenLoad:
 		items := make([]entry, len(m.saves))
 		for i, s := range m.saves {
@@ -221,11 +225,11 @@ func (m *Model) syncLists() {
 // Rows are rowH lines tall, and l's page decides which item the first row is.
 func (m *Model) listView(l *list.Model, n int, sel *int, pick func(int) tea.Cmd) bloom.Child {
 	click := on.ClickAt(func(e on.Event) tea.Cmd {
-		i := l.Paginator.Page*l.Paginator.PerPage + e.Y/m.rowH
-		if i < 0 || i >= n {
+		row := e.Y / m.rowH
+		if row >= l.Paginator.ItemsOnPage(n) { // the page dots or padding
 			return nil
 		}
-		return pick(i)
+		return pick(l.Paginator.Page*l.Paginator.PerPage + row)
 	})
 	wheel := on.Scroll(func(_, dy int) tea.Cmd {
 		*sel = min(max(*sel+dy, 0), n-1)
