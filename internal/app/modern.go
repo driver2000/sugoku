@@ -9,6 +9,7 @@ import (
 	"bloomfx.dev/bloom/fx"
 	"bloomfx.dev/bloom/on"
 	"charm.land/bubbles/v2/list"
+	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 
 	"github.com/driver2000/sugoku/internal/generator"
@@ -145,6 +146,10 @@ func (m *Model) menuWidth() int { return min(max(m.width-8, 30), 46) }
 // fit gives l the items, the selection and a size that follows the terminal.
 func (m *Model) fit(l *list.Model, items []entry, sel, width, height int, withDesc bool) {
 	l.SetDelegate(listDelegate(withDesc))
+	m.rowH = 1
+	if withDesc {
+		m.rowH = 3 // title, description, spacing
+	}
 	its := make([]list.Item, len(items))
 	for i, e := range items {
 		its[i] = e
@@ -180,10 +185,25 @@ func (m *Model) syncLists() {
 	m.spin.Style = lipgloss.NewStyle().Foreground(colAccent)
 }
 
-func listView(l *list.Model) bloom.Child { return bloom.Text(l.View()).Trusted() }
+// listView draws l and makes its rows clickable and the wheel move *sel.
+// Rows are rowH lines tall, and l's page decides which item the first row is.
+func (m *Model) listView(l *list.Model, n int, sel *int, pick func(int) tea.Cmd) bloom.Child {
+	click := on.ClickAt(func(e on.Event) tea.Cmd {
+		i := l.Paginator.Page*l.Paginator.PerPage + e.Y/m.rowH
+		if i < 0 || i >= n {
+			return nil
+		}
+		return pick(i)
+	})
+	wheel := on.Scroll(func(_, dy int) tea.Cmd {
+		*sel = min(max(*sel+dy, 0), n-1)
+		return nil
+	})
+	return bloom.Text(l.View()).Trusted().On(click, wheel)
+}
 
 func (m *Model) modernMenu() bloom.Child {
-	lv := listView(&m.menuL)
+	lv := m.listView(&m.menuL, len(menuItems), &m.menuSel, m.activateMenu)
 	help := bloom.Text("↑/↓ choose · enter select · q quit").Style(styleMuted)
 	logo := modernLogo(1)
 	if m.width >= 96 {
@@ -200,7 +220,7 @@ func (m *Model) modernDifficulty() bloom.Child {
 	return bloom.Centered(bloom.Column(
 		bloom.Text("Random puzzle").Style(styleTitle),
 		bloom.Text(" "),
-		listView(&m.diffL),
+		m.listView(&m.diffL, len(generator.Difficulties), &m.diffSel, m.activateDifficulty),
 		bloom.Text(" "),
 		bloom.Text("enter select · esc back").Style(styleMuted),
 	).Align(bloom.Center))
@@ -209,7 +229,7 @@ func (m *Model) modernDifficulty() bloom.Child {
 func (m *Model) modernLoad() bloom.Child {
 	var body bloom.Child = bloom.Text("No saved games").Style(styleMuted)
 	if len(m.saves) > 0 {
-		body = listView(&m.loadL)
+		body = m.listView(&m.loadL, len(m.saves), &m.loadSel, func(i int) tea.Cmd { m.loadSel = i; return m.loadSelected() })
 	}
 	return bloom.Column(
 		m.modernHeader(bloom.Text("Load game").Style(styleChipHot)),

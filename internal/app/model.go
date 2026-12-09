@@ -118,6 +118,7 @@ type Model struct {
 	onBackground        func(dark bool)
 	menuL, diffL, loadL list.Model // modern UI lists
 	spin                spinner.Model
+	rowH                int // lines per row of the list on screen
 
 	modern     bool
 	enter      anim.Value // 0 to 1 whenever the modern UI changes screen

@@ -92,3 +92,34 @@ func TestModernSpinnerReplacesBar(t *testing.T) {
 		t.Errorf("spinner did not turn:\n%s", next)
 	}
 }
+
+// click clicks the left button on the first cell of the line holding text.
+func click(t *testing.T, m *Model, text string) {
+	t.Helper()
+	for y, l := range show(m) {
+		if x := strings.Index(l, text); x >= 0 {
+			x = len([]rune(l[:x]))
+			m.Update(tea.MouseClickMsg{X: x, Y: y, Button: tea.MouseLeft})
+			m.Update(tea.MouseReleaseMsg{X: x, Y: y, Button: tea.MouseLeft})
+			return
+		}
+	}
+	t.Fatalf("%q not on screen", text)
+}
+
+func TestModernListsTakeClicks(t *testing.T) {
+	for _, h := range []int{24, 40} { // rows without and with a description line
+		m := newModern(t, 100, h)
+		click(t, m, "Create your own")
+		if m.screen != screenEditor {
+			t.Errorf("height %d: clicking the menu row opened screen %d", h, m.screen)
+		}
+		m = newModern(t, 100, h)
+		m.screen = screenDifficulty
+		m.Update(tea.WindowSizeMsg{Width: 100, Height: h})
+		click(t, m, "Hard")
+		if m.screen != screenPlay || m.difficulty.Clues() != 26 {
+			t.Errorf("height %d: clicking Hard started screen %d, %d clues", h, m.screen, m.difficulty.Clues())
+		}
+	}
+}
