@@ -3,6 +3,8 @@ package app
 import (
 	"fmt"
 	"image/color"
+	"strconv"
+	"strings"
 	"time"
 
 	"charm.land/lipgloss/v2"
@@ -11,14 +13,15 @@ import (
 
 // The palette and the styles derived from it; SetTheme fills them in.
 var (
-	colAccent, colGiven, colMachine, colError, colSuccess color.Color
-	colWarn, colMuted, colLine, colDark, colPeer, colSame color.Color
+	colAccent, colGiven, colMachine, colError, colSuccess         color.Color
+	colWarn, colMuted, colLine, colDark, colPeer, colSame, colAlt color.Color
 
 	styleTitle, styleLogo, styleMuted, styleLine, styleError, styleOK lipgloss.Style
 	styleItem, styleItemSel, styleItemHover                           lipgloss.Style
 	styleButton, styleButtonHover, styleDialog, styleToast            lipgloss.Style
 	styleCell, styleCellEmpty, styleCellGiven                         lipgloss.Style
 	styleCellUser, styleCellMachine, styleBoard                       lipgloss.Style
+	styleChip, styleChipHot                                           lipgloss.Style
 )
 
 func init() { SetTheme(tint.TintCatppuccinMocha) }
@@ -33,7 +36,7 @@ func SetTheme(t *tint.Tint) {
 	colAccent, colGiven, colMachine = t.Blue, t.Fg, t.Purple
 	colError, colSuccess, colWarn = t.Red, t.Cyan, t.Yellow
 	colMuted, colLine, colDark = t.BrightBlack, t.White, t.Bg
-	colPeer, colSame = shade(t.Bg, 0.05), shade(t.Bg, 0.12)
+	colPeer, colSame, colAlt = shade(t.Bg, 0.05), shade(t.Bg, 0.12), shade(t.Bg, 0.025)
 
 	styleTitle = lipgloss.NewStyle().Bold(true).Foreground(colWarn)
 	styleLogo = lipgloss.NewStyle().Bold(true).Foreground(colAccent)
@@ -58,6 +61,9 @@ func SetTheme(t *tint.Tint) {
 	styleCellGiven = styleCell.Foreground(colGiven).Bold(true)
 	styleCellUser = styleCell.Foreground(colAccent)
 	styleCellMachine = styleCell.Foreground(colMachine)
+
+	styleChip = lipgloss.NewStyle().Padding(0, 1).Foreground(colGiven).Background(colSame)
+	styleChipHot = styleChip.Foreground(colDark).Background(colWarn).Bold(true)
 }
 
 // cellView says how one cell must be drawn.
@@ -70,13 +76,23 @@ type cellView struct {
 	peer     bool // shares row, column or box with the selection
 	same     bool // same digit as the selection
 	flash    int  // 0 none, 1 placed by the solver, 2 removed by the solver
+	alt      bool // in a box drawn with the alternate background
 }
 
-func (c cellView) text() string {
-	if c.digit == 0 {
-		return " · "
+// block is the cell's text: w columns by h rows, the digit in the middle.
+// w must be odd.
+func (c cellView) block(w, h int) string {
+	d := "·"
+	if c.digit != 0 {
+		d = strconv.Itoa(int(c.digit))
 	}
-	return fmt.Sprintf(" %d ", c.digit)
+	lines := make([]string, h)
+	for i := range lines {
+		lines[i] = strings.Repeat(" ", w)
+	}
+	pad := strings.Repeat(" ", w/2)
+	lines[(h-1)/2] = pad + d + pad
+	return strings.Join(lines, "\n")
 }
 
 func (c cellView) style() lipgloss.Style {
@@ -106,6 +122,8 @@ func (c cellView) style() lipgloss.Style {
 		return s.Background(colSame)
 	case c.peer:
 		return s.Background(colPeer)
+	case c.alt:
+		return s.Background(colAlt)
 	}
 	return s
 }

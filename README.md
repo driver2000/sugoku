@@ -1,5 +1,7 @@
 # sugoku
 
+<p align="center"><img src="docs/logo.svg" alt="sugoku logo" width="300"></p>
+
 A terminal Sudoku game written in Go with [Bubble Tea](https://github.com/charmbracelet/bubbletea) and [bloom](https://bloomfx.dev).
 It is a rewrite of a C++ university project from 2007-08 ([driver2000/Sudoku](https://github.com/driver2000/Sudoku)).
 
@@ -19,6 +21,10 @@ Needs Go 1.27 and a terminal of at least 60x24.
 Colors come from a [bubbletint](https://github.com/lrstanley/bubbletint) theme. By default sugoku uses Catppuccin:
 Mocha on a dark terminal, Latte on a light one. Pick another with `-theme <id>`, for example
 `sugoku -theme tokyo_night`.
+
+Run `sugoku --modern` for the modern interface: a tile logo, a spinner for save and load, bubbles lists that scale
+with the window, and a board that grows from the classic size up to 103 columns wide. It plays the same as the classic
+interface, which stays the default.
 
 ## Controls
 

@@ -12,7 +12,9 @@ import (
 	"bloomfx.dev/bloom/anim"
 	"charm.land/bubbles/v2/help"
 	"charm.land/bubbles/v2/key"
+	"charm.land/bubbles/v2/list"
 	"charm.land/bubbles/v2/progress"
+	"charm.land/bubbles/v2/spinner"
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
 
@@ -113,6 +115,15 @@ type Model struct {
 	burst     anim.Value
 	burstSeed uint32
 
+	onBackground        func(dark bool)
+	menuL, diffL, loadL list.Model // modern UI lists
+	spin                spinner.Model
+	rowH                int // lines per row of the list on screen
+
+	modern     bool
+	enter      anim.Value // 0 to 1 whenever the modern UI changes screen
+	prevScreen screen
+
 	keys     keyMap
 	help     help.Model
 	showHelp bool
@@ -139,13 +150,25 @@ func New(st *store.Store) *Model {
 		toast:     anim.NewPresence(),
 		shake:     anim.NewValue(1, anim.Duration(450*time.Millisecond), anim.Ease(anim.Linear)),
 		burst:     anim.NewValue(1, anim.Duration(1800*time.Millisecond), anim.Ease(anim.Linear)),
+		enter:     anim.NewValue(1, anim.Duration(500*time.Millisecond), anim.Ease(anim.OutCubic)),
 		input:     in,
 		keys:      newKeyMap(),
 		help:      help.New(),
 		bar:       progress.New(progress.WithWidth(40)),
+		menuL:     newList(false),
+		diffL:     newList(false),
+		loadL:     newList(true),
+		spin:      spinner.New(spinner.WithSpinner(spinner.MiniDot)),
 		editor:    newGame(sudoku.Grid{}),
 	}
 }
+
+// OnBackground sets what to do when the terminal reports whether its
+// background is dark, such as picking a matching theme.
+func (m *Model) OnBackground(f func(dark bool)) { m.onBackground = f }
+
+// SetModern chooses the modern interface over the classic one.
+func (m *Model) SetModern(on bool) { m.modern = on }
 
 // Quit reports whether the player chose to leave the program.
 func (m *Model) Quit() bool { return m.quit }
@@ -165,6 +188,10 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.width, m.height = msg.Width, msg.Height
+	case tea.BackgroundColorMsg:
+		if m.onBackground != nil {
+			m.onBackground(msg.IsDark())
+		}
 	case tea.KeyPressMsg:
 		cmds = append(cmds, m.handleKey(msg))
 	case splashDoneMsg:
@@ -182,6 +209,11 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		cmds = append(cmds, m.solveFrame(msg))
 	case progressMsg:
 		cmds = append(cmds, m.progressFrame(msg))
+	case spinner.TickMsg:
+		var c tea.Cmd
+		if m.spin, c = m.spin.Update(msg); m.prog != nil {
+			cmds = append(cmds, c)
+		}
 	default:
 		if m.dlg == dlgSave && m.dlgP.Shown() {
 			var c tea.Cmd
@@ -189,10 +221,16 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			cmds = append(cmds, c)
 		}
 	}
+	if m.screen != m.prevScreen {
+		m.prevScreen = m.screen
+		if m.modern && m.screen != screenWin && m.screen != screenSplash {
+			cmds = append(cmds, m.enter.Play(0, 1))
+		}
+	}
 	cmds = append(
 		cmds,
 		m.ui.Update(msg),
-		anim.Update(msg, &m.splash, &m.dlgP, &m.toast, &m.shake, &m.burst),
+		anim.Update(msg, &m.splash, &m.dlgP, &m.toast, &m.shake, &m.burst, &m.enter),
 	)
 	return m, tea.Batch(cmds...)
 }
@@ -586,6 +624,9 @@ func (m *Model) submitSave() tea.Cmd {
 
 func (m *Model) startProgress(j *progressJob) tea.Cmd {
 	m.prog = j
+	if m.modern {
+		return tea.Batch(m.progressTick(), m.spin.Tick)
+	}
 	return m.progressTick()
 }
 

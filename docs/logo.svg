@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 308 362" width="308" height="362" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
+  <rect width="308" height="362" rx="16" fill="#1e1e2e"/>
+  <rect x="48" y="40" width="64" height="64" rx="10" fill="#89b4fa"/>
+  <text x="80.0" y="84.0" text-anchor="middle" font-size="36" font-weight="700" fill="#1e1e2e">5</text>
+  <rect x="122" y="40" width="64" height="64" rx="10" fill="#f9e2af"/>
+  <text x="154.0" y="84.0" text-anchor="middle" font-size="36" font-weight="700" fill="#1e1e2e">3</text>
+  <rect x="196" y="40" width="64" height="64" rx="10" fill="#f38ba8"/>
+  <text x="228.0" y="84.0" text-anchor="middle" font-size="36" font-weight="700" fill="#1e1e2e">7</text>
+  <rect x="48" y="114" width="64" height="64" rx="10" fill="#cba6f7"/>
+  <text x="80.0" y="158.0" text-anchor="middle" font-size="36" font-weight="700" fill="#1e1e2e">6</text>
+  <rect x="122" y="114" width="64" height="64" rx="10" fill="#94e2d5"/>
+  <text x="154.0" y="158.0" text-anchor="middle" font-size="36" font-weight="700" fill="#1e1e2e">9</text>
+  <rect x="196" y="114" width="64" height="64" rx="10" fill="#89b4fa"/>
+  <text x="228.0" y="158.0" text-anchor="middle" font-size="36" font-weight="700" fill="#1e1e2e">1</text>
+  <rect x="48" y="188" width="64" height="64" rx="10" fill="#f9e2af"/>
+  <text x="80.0" y="232.0" text-anchor="middle" font-size="36" font-weight="700" fill="#1e1e2e">2</text>
+  <rect x="122" y="188" width="64" height="64" rx="10" fill="#f38ba8"/>
+  <text x="154.0" y="232.0" text-anchor="middle" font-size="36" font-weight="700" fill="#1e1e2e">8</text>
+  <rect x="196" y="188" width="64" height="64" rx="10" fill="#cba6f7"/>
+  <text x="228.0" y="232.0" text-anchor="middle" font-size="36" font-weight="700" fill="#1e1e2e">4</text>
+  <text x="154.0" y="304" text-anchor="middle" font-size="34" font-weight="700" letter-spacing="14" fill="#89b4fa">SUGOKU</text>
+  <text x="154.0" y="336" text-anchor="middle" font-size="16" fill="#6c7086">sudoku for the terminal</text>
+</svg>
