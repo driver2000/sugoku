@@ -64,7 +64,7 @@ func TestModernFitsTerminal(t *testing.T) {
 				// The list must be sized to its rows, not padded to fill the screen.
 				lastItem, last, help := "Quit", -1, -1
 				if sc == screenDifficulty {
-					lastItem = generator.Difficulties[len(generator.Difficulties)-1].String()
+					lastItem = string(generator.Difficulties[len(generator.Difficulties)-1])
 				}
 				for y, l := range lines {
 					if strings.Contains(l, lastItem) {
@@ -138,8 +138,8 @@ func TestModernListsTakeClicks(t *testing.T) {
 		m.screen = screenDifficulty
 		m.Update(tea.WindowSizeMsg{Width: 100, Height: h})
 		click(t, m, "Hard")
-		if m.screen != screenPlay || m.difficulty.Clues() != 26 {
-			t.Errorf("height %d: clicking Hard started screen %d, %d clues", h, m.screen, m.difficulty.Clues())
+		if m.screen != screenPlay || generator.Clues[m.difficulty] != 26 {
+			t.Errorf("height %d: clicking Hard started screen %d, %d clues", h, m.screen, generator.Clues[m.difficulty])
 		}
 	}
 }
