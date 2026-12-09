@@ -34,10 +34,10 @@ func TestPickCell(t *testing.T) {
 		{20, 10, classicCell},
 		{58, 20, classicCell},
 		{78, 24, cellSize{5, 2}},
-		{60, 40, cellSize{5, 3}},
-		{100, 40, cellSize{7, 3}},
+		{60, 40, cellSize{5, 2}},
+		{100, 40, cellSize{9, 4}},
 		{78, 40, cellSize{7, 3}},
-		{200, 80, cellSize{9, 5}},
+		{200, 80, cellSize{11, 5}},
 	} {
 		if got := pickCell(c.w, c.h); got != c.want {
 			t.Errorf("pickCell(%d, %d) = %v, want %v", c.w, c.h, got, c.want)
@@ -121,5 +121,14 @@ func TestModernListsTakeClicks(t *testing.T) {
 		if m.screen != screenPlay || m.difficulty.Clues() != 26 {
 			t.Errorf("height %d: clicking Hard started screen %d, %d clues", h, m.screen, m.difficulty.Clues())
 		}
+	}
+}
+
+func TestModernSplashGrowsWithTerminal(t *testing.T) {
+	m := newModern(t, 60, 24)
+	small := m.pickLogo()
+	m.Update(tea.WindowSizeMsg{Width: 140, Height: 60})
+	if big := m.pickLogo(); big.w <= small.w {
+		t.Errorf("logo tile %v at 140x60 is not bigger than %v at 60x24", big, small)
 	}
 }

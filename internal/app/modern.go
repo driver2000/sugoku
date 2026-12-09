@@ -22,7 +22,8 @@ var (
 	// emblem is the digits of the logo's tiles.
 	emblem = [9]uint8{5, 3, 7, 6, 9, 1, 2, 8, 4}
 	// cellSizes are the board sizes the modern interface picks from, biggest first.
-	cellSizes = []cellSize{{9, 5}, {7, 3}, {5, 3}, {5, 2}, classicCell}
+	// A cell is about twice as wide as it is tall in columns, so it looks square.
+	cellSizes = []cellSize{{11, 5}, {9, 4}, {7, 3}, {5, 2}, classicCell}
 	menuMeta  = [...]struct{ icon, hint string }{
 		{"◆", "the original"}, {"✦", "pick a level"}, {"✎", "enter your own"}, {"▤", "continue later"}, {"✕", "q"},
 	}
@@ -69,35 +70,66 @@ func (m *Model) enterFx() fx.Effect {
 
 // --- logo and splash --------------------------------------------------
 
+// logoSizes are the tile sizes of the splash logo, biggest first. Like the
+// board's cells they are about twice as wide as they are tall in columns.
+var logoSizes = []cellSize{{15, 7}, {13, 6}, {11, 5}, {9, 4}, {7, 3}, {5, 2}, classicCell}
+
+// logoGaps are the columns between tiles and the rows between tile rows.
+func logoGaps(t cellSize) (x, y int) {
+	if t.h == 1 {
+		return 1, 0
+	}
+	return 2, 1
+}
+
+// logoHeight is the rows the logo, its wordmark and the line below take.
+func logoHeight(t cellSize) int {
+	_, gy := logoGaps(t)
+	return 3*t.h + 2*gy + 4
+}
+
+// pickLogo returns the biggest tile size whose logo fits the terminal.
+func (m *Model) pickLogo() cellSize {
+	for _, t := range logoSizes {
+		gx, _ := logoGaps(t)
+		if 3*t.w+2*gx <= m.width-4 && logoHeight(t)+3 <= m.height {
+			return t
+		}
+	}
+	return classicCell
+}
+
 // modernLogo is a 3x3 emblem of digit tiles that light up one by one as t
 // goes from 0 to 1, above the wordmark.
-func modernLogo(t float64) bloom.Child {
+func modernLogo(t float64, size cellSize) bloom.Child {
 	palette := []color.Color{colAccent, colMachine, colWarn, colSuccess, colError}
+	gx, gy := logoGaps(size)
 	rows := make([]bloom.Child, 3)
 	for r := range rows {
 		tiles := make([]bloom.Child, 3)
 		for c := range tiles {
 			i := r*3 + c
-			txt, st := " · ", lipgloss.NewStyle().Foreground(colMuted)
+			cv, st := cellView{}, lipgloss.NewStyle().Foreground(colMuted)
 			if t >= float64(i+1)/9 {
-				txt = fmt.Sprintf(" %d ", emblem[i])
+				cv.digit = emblem[i]
 				st = lipgloss.NewStyle().Bold(true).Foreground(colDark).Background(palette[(i*2)%len(palette)])
 			}
-			tiles[c] = bloom.Text(txt).Style(st).NoWrap()
+			tiles[c] = bloom.Text(cv.block(size.w, size.h)).Style(st).NoWrap()
 		}
-		rows[r] = bloom.Row(tiles...).Gap(1)
+		rows[r] = bloom.Row(tiles...).Gap(gx)
 	}
+	word := strings.Join(strings.Split("SUGOKU", ""), strings.Repeat(" ", 1+size.h/2))
 	return bloom.Column(
-		bloom.Column(rows...),
+		bloom.Column(rows...).Gap(gy),
 		bloom.Text(" "),
-		bloom.Text("S U G O K U").Style(styleLogo).NoWrap(),
+		bloom.Text(word).Style(styleLogo).NoWrap(),
 		bloom.Text("sudoku for the terminal").Style(styleMuted).NoWrap(),
 	).Align(bloom.Center)
 }
 
 func (m *Model) modernSplash() bloom.Child {
 	return bloom.Centered(bloom.Column(
-		modernLogo(m.splash.Progress()),
+		modernLogo(m.splash.Progress(), m.pickLogo()),
 		bloom.Text(" "),
 		bloom.Text("press any key").Style(styleMuted),
 	).Align(bloom.Center))
@@ -205,7 +237,7 @@ func (m *Model) listView(l *list.Model, n int, sel *int, pick func(int) tea.Cmd)
 func (m *Model) modernMenu() bloom.Child {
 	lv := m.listView(&m.menuL, len(menuItems), &m.menuSel, m.activateMenu)
 	help := bloom.Text("↑/↓ choose · enter select · q quit").Style(styleMuted)
-	logo := modernLogo(1)
+	logo := modernLogo(1, classicCell)
 	if m.width >= 96 {
 		return bloom.Centered(bloom.Row(
 			logo,
