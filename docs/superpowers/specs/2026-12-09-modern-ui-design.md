@@ -21,7 +21,7 @@ A second, more modern look for sugoku, picked with `--modern`. The classic UI st
 ## Design
 - `internal/app/modern.go` holds the modern views. `Model.SetModern(bool)` turns it on; `cmd/sugoku` passes `--modern`.
 - **Board:** the cell size is the largest of 9x5, 7x3, 5x3, 5x2 and 3x1 (width x height) whose board (`9w+4` by `9h+4`) fits the free area; `3x1` is the classic board. The classic board is the same code at 3x1. Every other box gets a slightly different background.
-- **Menu:** cards (bordered when the terminal is 32 or more rows tall, plain rows otherwise) whose width follows the terminal; hint text is dropped on narrow terminals. From 96 columns the logo sits left of the menu instead of above it.
-- **Spinner:** braille frames chosen from the existing fixed-length progress step, so timing and tests are unchanged.
+- **Menu:** bubbles `list` models (drawn only; the model's own keys move the selection) whose width follows the terminal, with a description line under each title when the terminal is 32 or more rows tall. From 96 columns the logo sits left of the menu instead of above it.
+- **Spinner:** the bubbles `spinner`, shown for the same fixed-length progress steps, so timing is unchanged.
 - **Animation:** `Model.enter` plays from 0 to 1 on every screen change except into the win screen; menus use `fx.Wave`, the board `fx.Unfold`.
 - **Left to the builder:** exact glyphs and chip styling.

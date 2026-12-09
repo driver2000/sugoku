@@ -12,7 +12,9 @@ import (
 	"bloomfx.dev/bloom/anim"
 	"charm.land/bubbles/v2/help"
 	"charm.land/bubbles/v2/key"
+	"charm.land/bubbles/v2/list"
 	"charm.land/bubbles/v2/progress"
+	"charm.land/bubbles/v2/spinner"
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
 
@@ -113,7 +115,9 @@ type Model struct {
 	burst     anim.Value
 	burstSeed uint32
 
-	onBackground func(dark bool)
+	onBackground        func(dark bool)
+	menuL, diffL, loadL list.Model // modern UI lists
+	spin                spinner.Model
 
 	modern     bool
 	enter      anim.Value // 0 to 1 whenever the modern UI changes screen
@@ -150,6 +154,10 @@ func New(st *store.Store) *Model {
 		keys:      newKeyMap(),
 		help:      help.New(),
 		bar:       progress.New(progress.WithWidth(40)),
+		menuL:     newList(false),
+		diffL:     newList(false),
+		loadL:     newList(true),
+		spin:      spinner.New(spinner.WithSpinner(spinner.MiniDot)),
 		editor:    newGame(sudoku.Grid{}),
 	}
 }
@@ -201,12 +209,20 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		cmds = append(cmds, m.solveFrame(msg))
 	case progressMsg:
 		cmds = append(cmds, m.progressFrame(msg))
+	case spinner.TickMsg:
+		var c tea.Cmd
+		if m.spin, c = m.spin.Update(msg); m.prog != nil {
+			cmds = append(cmds, c)
+		}
 	default:
 		if m.dlg == dlgSave && m.dlgP.Shown() {
 			var c tea.Cmd
 			m.input, c = m.input.Update(msg)
 			cmds = append(cmds, c)
 		}
+	}
+	if m.modern {
+		m.syncLists()
 	}
 	if m.screen != m.prevScreen {
 		m.prevScreen = m.screen
@@ -611,6 +627,9 @@ func (m *Model) submitSave() tea.Cmd {
 
 func (m *Model) startProgress(j *progressJob) tea.Cmd {
 	m.prog = j
+	if m.modern {
+		return tea.Batch(m.progressTick(), m.spin.Tick)
+	}
 	return m.progressTick()
 }
 

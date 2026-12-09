@@ -8,7 +8,7 @@ import (
 	"bloomfx.dev/bloom"
 	"bloomfx.dev/bloom/fx"
 	"bloomfx.dev/bloom/on"
-	tea "charm.land/bubbletea/v2"
+	"charm.land/bubbles/v2/list"
 	"charm.land/lipgloss/v2"
 
 	"github.com/driver2000/sugoku/internal/generator"
@@ -18,7 +18,6 @@ import (
 // The modern interface: same game, same keys, drawn larger and with more motion.
 
 var (
-	spinFrames = []string{"⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"}
 	// emblem is the digits of the logo's tiles.
 	emblem = [9]uint8{5, 3, 7, 6, 9, 1, 2, 8, 4}
 	// cellSizes are the board sizes the modern interface picks from, biggest first.
@@ -105,77 +104,116 @@ func (m *Model) modernSplash() bloom.Child {
 
 // --- menus ------------------------------------------------------------
 
-type menuEntry struct{ icon, label, hint string }
+// entry is one row of a bubbles list.
+type entry struct{ title, desc string }
 
-// modernList draws entries as cards whose width follows the terminal: bordered
-// when there is room for the height, plain rows otherwise.
-func (m *Model) modernList(items []menuEntry, sel int, pick func(int) tea.Cmd) bloom.Child {
-	width := min(max(m.width-8, 30), 46)
-	boxed := m.height >= 32
-	inner := width - 2
-	if boxed {
-		inner -= 2
+func (e entry) Title() string       { return e.title }
+func (e entry) Description() string { return e.desc }
+func (e entry) FilterValue() string { return e.title }
+
+// listDelegate is the bubbles default delegate in the theme's colors.
+func listDelegate(withDesc bool) list.DefaultDelegate {
+	d := list.NewDefaultDelegate()
+	d.ShowDescription = withDesc
+	if !withDesc {
+		d.SetSpacing(0)
 	}
-	rows := make([]bloom.Child, len(items))
-	for i, it := range items {
-		hint := it.hint
-		if width < 40 {
-			hint = ""
-		}
-		left := it.icon + "  " + it.label
-		gap := max(inner-lipgloss.Width(left)-lipgloss.Width(hint), 1)
-		txt := bloom.Text(left + strings.Repeat(" ", gap) + hint).NoWrap()
-		click := on.Click(func() tea.Cmd { return pick(i) })
-		switch {
-		case boxed && i == sel:
-			rows[i] = bloom.Box(styleCardSel, txt).On(click)
-		case boxed:
-			rows[i] = bloom.Box(styleCard, txt).On(click).HoverStyle(styleCardSel)
-		case i == sel:
-			rows[i] = txt.Style(styleCardRowSel).On(click)
-		default:
-			rows[i] = txt.Style(styleCardRow).HoverStyle(styleItemHover).On(click)
-		}
-	}
-	return bloom.Column(rows...).Align(bloom.Center)
+	d.Styles.NormalTitle = lipgloss.NewStyle().Foreground(colGiven).Padding(0, 0, 0, 2)
+	d.Styles.NormalDesc = d.Styles.NormalTitle.Foreground(colMuted)
+	d.Styles.SelectedTitle = lipgloss.NewStyle().
+		Border(lipgloss.ThickBorder(), false, false, false, true).
+		BorderForeground(colWarn).Foreground(colWarn).Bold(true).Padding(0, 0, 0, 1)
+	d.Styles.SelectedDesc = d.Styles.SelectedTitle.Foreground(colLine).Bold(false)
+	return d
 }
 
-func (m *Model) modernMenu() bloom.Child {
-	items := make([]menuEntry, len(menuItems))
-	for i, l := range menuItems {
-		items[i] = menuEntry{menuMeta[i].icon, l, menuMeta[i].hint}
+// newList makes a bubbles list that only draws items; the model's own keys
+// move the selection.
+func newList(paginate bool) list.Model {
+	l := list.New(nil, listDelegate(true), 0, 0)
+	l.SetShowTitle(false)
+	l.SetShowStatusBar(false)
+	l.SetShowHelp(false)
+	l.SetShowFilter(false)
+	l.SetShowPagination(paginate)
+	l.SetFilteringEnabled(false)
+	return l
+}
+
+func (m *Model) menuWidth() int { return min(max(m.width-8, 30), 46) }
+
+// fit gives l the items, the selection and a size that follows the terminal.
+func (m *Model) fit(l *list.Model, items []entry, sel, width, height int, withDesc bool) {
+	l.SetDelegate(listDelegate(withDesc))
+	its := make([]list.Item, len(items))
+	for i, e := range items {
+		its[i] = e
 	}
-	list := m.modernList(items, m.menuSel, m.activateMenu)
+	l.SetItems(its)
+	l.SetSize(width, height)
+	l.Select(sel)
+}
+
+// syncLists prepares the list of the current screen for drawing.
+func (m *Model) syncLists() {
+	roomy := m.height >= 32 // room for a description under each title
+	switch m.screen {
+	case screenMenu:
+		items := make([]entry, len(menuItems))
+		for i, label := range menuItems {
+			items[i] = entry{menuMeta[i].icon + "  " + label, menuMeta[i].hint}
+		}
+		m.fit(&m.menuL, items, m.menuSel, m.menuWidth(), len(items)*3, roomy)
+	case screenDifficulty:
+		items := make([]entry, len(generator.Difficulties))
+		for i, d := range generator.Difficulties {
+			items[i] = entry{levelIcons[i] + "  " + d.String(), fmt.Sprintf("%d clues", d.Clues())}
+		}
+		m.fit(&m.diffL, items, m.diffSel, m.menuWidth(), len(items)*3, roomy)
+	case screenLoad:
+		items := make([]entry, len(m.saves))
+		for i, s := range m.saves {
+			items[i] = entry{s.Name, fmt.Sprintf("%d clues · %s · %s", s.Clues, fmtDuration(s.Elapsed), s.SavedAt.Format("2006-01-02 15:04"))}
+		}
+		m.fit(&m.loadL, items, m.loadSel, min(m.width-4, 72), max(m.height-5, 3), true)
+	}
+	m.spin.Style = lipgloss.NewStyle().Foreground(colAccent)
+}
+
+func listView(l *list.Model) bloom.Child { return bloom.Text(l.View()).Trusted() }
+
+func (m *Model) modernMenu() bloom.Child {
+	lv := listView(&m.menuL)
 	help := bloom.Text("↑/↓ choose · enter select · q quit").Style(styleMuted)
 	logo := modernLogo(1)
 	if m.width >= 96 {
 		return bloom.Centered(bloom.Row(
 			logo,
 			bloom.Text("        "),
-			bloom.Column(list, bloom.Text(" "), help).Align(bloom.Center),
+			bloom.Column(lv, bloom.Text(" "), help),
 		).Align(bloom.Center))
 	}
-	return bloom.Centered(bloom.Column(logo, bloom.Text(" "), list, bloom.Text(" "), help).Align(bloom.Center))
+	return bloom.Centered(bloom.Column(logo, bloom.Text(" "), lv, bloom.Text(" "), help).Align(bloom.Center))
 }
 
 func (m *Model) modernDifficulty() bloom.Child {
-	items := make([]menuEntry, len(generator.Difficulties))
-	for i, d := range generator.Difficulties {
-		items[i] = menuEntry{levelIcons[i], d.String(), fmt.Sprintf("%d clues", d.Clues())}
-	}
 	return bloom.Centered(bloom.Column(
 		bloom.Text("Random puzzle").Style(styleTitle),
 		bloom.Text(" "),
-		m.modernList(items, m.diffSel, m.activateDifficulty),
+		listView(&m.diffL),
 		bloom.Text(" "),
 		bloom.Text("enter select · esc back").Style(styleMuted),
 	).Align(bloom.Center))
 }
 
 func (m *Model) modernLoad() bloom.Child {
+	var body bloom.Child = bloom.Text("No saved games").Style(styleMuted)
+	if len(m.saves) > 0 {
+		body = listView(&m.loadL)
+	}
 	return bloom.Column(
 		m.modernHeader(bloom.Text("Load game").Style(styleChipHot)),
-		bloom.Fill(bloom.Box(styleCard, m.loadBody())),
+		bloom.Fill(bloom.Centered(body)),
 		bloom.Row(
 			bloom.Text(" enter load · esc back ").Style(styleMuted),
 			bloom.Text("[e] Export").Style(styleButton).HoverStyle(styleButtonHover).On(on.Click(m.exportSelected)),
@@ -246,13 +284,11 @@ func (m *Model) modernEditor() bloom.Child {
 	)
 }
 
-// spinnerView is the save/load indicator: a braille spinner that turns while
-// the fixed-length progress steps count up.
+// spinnerView is the save/load indicator, a bubbles spinner.
 func (m *Model) spinnerView() bloom.Child {
-	j := m.prog
 	return bloom.Box(styleDialog, bloom.Row(
-		bloom.Text(spinFrames[j.step/2%len(spinFrames)]).Style(styleLogo),
+		bloom.Text(m.spin.View()).Trusted(),
 		bloom.Text("  "),
-		bloom.Text(strings.TrimRight(j.title, ".")+"…").Style(styleTitle),
+		bloom.Text(strings.TrimRight(m.prog.title, ".")+"…").Style(styleTitle),
 	))
 }

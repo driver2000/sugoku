@@ -21,8 +21,7 @@ var (
 	styleButton, styleButtonHover, styleDialog, styleToast            lipgloss.Style
 	styleCell, styleCellEmpty, styleCellGiven                         lipgloss.Style
 	styleCellUser, styleCellMachine, styleBoard                       lipgloss.Style
-	styleChip, styleChipHot, styleCard, styleCardSel                  lipgloss.Style
-	styleCardRow, styleCardRowSel                                     lipgloss.Style
+	styleChip, styleChipHot                                           lipgloss.Style
 )
 
 func init() { SetTheme(tint.TintCatppuccinMocha) }
@@ -65,10 +64,6 @@ func SetTheme(t *tint.Tint) {
 
 	styleChip = lipgloss.NewStyle().Padding(0, 1).Foreground(colGiven).Background(colSame)
 	styleChipHot = styleChip.Foreground(colDark).Background(colWarn).Bold(true)
-	styleCard = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(colMuted).Padding(0, 1)
-	styleCardSel = styleCard.BorderForeground(colWarn).Bold(true)
-	styleCardRow = lipgloss.NewStyle().Padding(0, 1)
-	styleCardRowSel = styleCardRow.Foreground(colDark).Background(colWarn).Bold(true)
 }
 
 // cellView says how one cell must be drawn.

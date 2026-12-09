@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"charm.land/bubbles/v2/spinner"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 )
@@ -83,11 +84,11 @@ func TestModernSpinnerReplacesBar(t *testing.T) {
 	m.activateMenu(0)
 	m.startProgress(&progressJob{title: "Saving...", done: "Game saved!"})
 	first := strings.Join(show(m), "\n")
-	if !strings.Contains(first, "Saving…") || !strings.Contains(first, spinFrames[0]) {
+	if !strings.Contains(first, "Saving…") || !strings.Contains(first, spinner.MiniDot.Frames[0]) {
 		t.Fatalf("no spinner in:\n%s", first)
 	}
-	m.prog.step = 2
-	if next := strings.Join(show(m), "\n"); !strings.Contains(next, spinFrames[1]) {
+	m.Update(m.spin.Tick())
+	if next := strings.Join(show(m), "\n"); !strings.Contains(next, spinner.MiniDot.Frames[1]) {
 		t.Errorf("spinner did not turn:\n%s", next)
 	}
 }
