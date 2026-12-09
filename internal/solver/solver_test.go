@@ -1,18 +1,17 @@
 package solver
 
 import (
-	"errors"
 	"testing"
 
 	"github.com/driver2000/sugoku/internal/sudoku"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func mustParse(t testing.TB, s string) sudoku.Grid {
 	t.Helper()
 	g, err := sudoku.Parse(s)
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	return g
 }
 
@@ -34,57 +33,41 @@ var fixed = []string{
 
 func TestSolveClassic(t *testing.T) {
 	got, err := Solve(sudoku.Classic())
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got.String() != classicSolution {
-		t.Errorf("got %s", got)
-	}
-	if !got.Solved() {
-		t.Error("not solved")
-	}
+	require.NoError(t, err)
+	assert.Equal(t, classicSolution, got.String())
+	assert.True(t, got.Solved())
 }
 
 func TestSolveFixtures(t *testing.T) {
 	for _, s := range fixed {
 		g := mustParse(t, s)
 		got, err := Solve(g)
-		if err != nil {
-			t.Fatalf("Solve(%s): %v", s, err)
-		}
-		if !got.Solved() {
-			t.Errorf("Solve(%s) = %s, not solved", s, got)
-		}
+		require.NoError(t, err, s)
+		assert.True(t, got.Solved(), s)
 		for i, v := range g {
-			if v != 0 && got[i] != v {
-				t.Errorf("Solve(%s) changed given at %d", s, i)
+			if v != 0 {
+				assert.Equal(t, v, got[i], "%s: given at %d", s, i)
 			}
 		}
-		if Count(g, 2) != 1 {
-			t.Errorf("fixture %s is not unique", s)
-		}
+		assert.Equal(t, 1, Count(g, 2), s)
 	}
 }
 
 func TestSolveSolvedBoard(t *testing.T) {
 	g := mustParse(t, classicSolution)
 	got, err := Solve(g)
-	if err != nil || got != g {
-		t.Errorf("Solve(solved) = %s, %v", got, err)
-	}
+	assert.NoError(t, err)
+	assert.Equal(t, g, got)
 }
 
 func TestInvalid(t *testing.T) {
 	g := sudoku.Classic()
 	g[2] = 5 // duplicates the 5 at index 0
-	if _, err := Solve(g); !errors.Is(err, ErrInvalid) {
-		t.Errorf("Solve err = %v, want ErrInvalid", err)
-	}
-	if n := Count(g, 2); n != 0 {
-		t.Errorf("Count = %d, want 0", n)
-	}
+	_, err := Solve(g)
+	assert.ErrorIs(t, err, ErrInvalid)
+	assert.Zero(t, Count(g, 2))
 	for range Trace(g) {
-		t.Fatal("Trace yielded on invalid board")
+		require.FailNow(t, "Trace yielded on invalid board")
 	}
 }
 
@@ -96,15 +79,10 @@ func TestNoSolution(t *testing.T) {
 		g[sudoku.PosOf(0, i+1)] = uint8(i + 1)
 	}
 	g[sudoku.PosOf(1, 1)] = 9
-	if !g.Valid() {
-		t.Fatal("fixture should be conflict-free")
-	}
-	if _, err := Solve(g); !errors.Is(err, ErrNoSolution) {
-		t.Errorf("err = %v, want ErrNoSolution", err)
-	}
-	if n := Count(g, 2); n != 0 {
-		t.Errorf("Count = %d", n)
-	}
+	require.True(t, g.Valid(), "fixture should be conflict-free")
+	_, err := Solve(g)
+	assert.ErrorIs(t, err, ErrNoSolution)
+	assert.Zero(t, Count(g, 2))
 	// Replay of a failed search must end at the starting board.
 	replay(t, g)
 }
@@ -115,17 +93,11 @@ func replay(t *testing.T, g sudoku.Grid) sudoku.Grid {
 	for e := range Trace(g) {
 		switch e.Kind {
 		case Place:
-			if cur[e.Pos] != 0 {
-				t.Fatalf("Place on filled cell %d", e.Pos)
-			}
-			if !cur.Allowed(e.Pos, e.Val) {
-				t.Fatalf("Place %d at %d breaks a rule", e.Val, e.Pos)
-			}
+			require.Zero(t, cur[e.Pos], "Place on filled cell %d", e.Pos)
+			require.True(t, cur.Allowed(e.Pos, e.Val), "Place %d at %d breaks a rule", e.Val, e.Pos)
 			cur[e.Pos] = e.Val
 		case Unplace:
-			if cur[e.Pos] != e.Val {
-				t.Fatalf("Unplace %d at %d but cell holds %d", e.Val, e.Pos, cur[e.Pos])
-			}
+			require.Equal(t, e.Val, cur[e.Pos], "Unplace at %d", e.Pos)
 			cur[e.Pos] = 0
 		}
 	}
@@ -136,12 +108,8 @@ func TestTraceReplay(t *testing.T) {
 	for _, s := range fixed {
 		g := mustParse(t, s)
 		want, err := Solve(g)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if got := replay(t, g); got != want {
-			t.Errorf("replay of %s ended at %s, want %s", s, got, want)
-		}
+		require.NoError(t, err, s)
+		assert.Equal(t, want, replay(t, g), s)
 	}
 }
 
@@ -152,30 +120,21 @@ func TestTraceStopsEarly(t *testing.T) {
 			break
 		}
 	}
-	if n != 5 {
-		t.Errorf("n = %d", n)
-	}
+	assert.Equal(t, 5, n)
 }
 
 func TestSolveDoesNotMutate(t *testing.T) {
 	g := sudoku.Classic()
 	before := g
-	if _, err := Solve(g); err != nil {
-		t.Fatal(err)
-	}
-	if g != before {
-		t.Error("input modified")
-	}
+	_, err := Solve(g)
+	require.NoError(t, err)
+	assert.Equal(t, before, g)
 }
 
 func TestCount(t *testing.T) {
 	var empty sudoku.Grid
-	if n := Count(empty, 2); n != 2 {
-		t.Errorf("empty board Count(limit 2) = %d, want 2", n)
-	}
-	if n := Count(sudoku.Classic(), 2); n != 1 {
-		t.Errorf("classic Count = %d, want 1", n)
-	}
+	assert.Equal(t, 2, Count(empty, 2))
+	assert.Equal(t, 1, Count(sudoku.Classic(), 2))
 }
 
 func BenchmarkSolve(b *testing.B) {
