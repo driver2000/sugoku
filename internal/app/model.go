@@ -173,7 +173,9 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	case clockMsg:
 		if msg.gen == m.clockGen && m.clockRuns() {
-			m.g.elapsed += time.Second
+			if !m.clockPaused() {
+				m.g.elapsed += time.Second
+			}
 			cmds = append(cmds, m.clockTick())
 		}
 	case solveMsg:
@@ -198,6 +200,9 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 func (m *Model) clockRuns() bool {
 	return m.screen == screenPlay && !m.g.auto && m.replay == nil
 }
+
+// clockPaused reports whether a prompt or the save bar is covering the board.
+func (m *Model) clockPaused() bool { return m.dlgP.Shown() || m.prog != nil }
 
 func (m *Model) clockTick() tea.Cmd {
 	gen := m.clockGen
@@ -365,6 +370,8 @@ func (m *Model) editorKey(msg tea.KeyPressMsg) tea.Cmd {
 func (m *Model) finishEditor() tea.Cmd {
 	g := m.editor.cur
 	switch {
+	case g.Full():
+		return m.notify("Leave some cells empty")
 	case !g.Valid():
 		return m.notify("Conflicting digits")
 	case solver.Count(g, 1) == 0:
@@ -456,6 +463,9 @@ func (m *Model) leave() tea.Cmd {
 // --- solve animation --------------------------------------------------
 
 func (m *Model) startSolve() tea.Cmd {
+	if m.g.auto {
+		return nil
+	}
 	r, err := newReplay(m.g.cur)
 	if err != nil {
 		return m.notify("No solution found")
@@ -599,6 +609,8 @@ func (m *Model) progressFrame(msg progressMsg) tea.Cmd {
 	if l := j.loaded; l != nil {
 		g := newGame(l.Givens)
 		g.cur, g.saved, g.elapsed, g.name = l.Current, l.Current, l.Elapsed, l.Name
+		// A full board can only have been saved after the machine solved it.
+		g.auto = g.cur.Solved()
 		m.origin = originCustom
 		cmds = append(cmds, m.startPlay(g))
 	}

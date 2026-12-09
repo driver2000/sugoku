@@ -269,3 +269,59 @@ func TestExportFromLoadScreen(t *testing.T) {
 		t.Errorf("toast = %q", m.toastText)
 	}
 }
+
+func TestReloadedMachineSolveIsNotAWin(t *testing.T) {
+	m := newModel(t)
+	press(m, keyEnter, chr('s'), keyEnter, keySave, chr('a'), keyEnter)
+	runProgress(t, m)
+	m.screen = screenMenu
+	m.menuSel = 3
+	press(m, keyEnter, keyEnter)
+	runProgress(t, m)
+	if !m.g.auto {
+		t.Fatal("reloaded machine-solved board lost its auto flag")
+	}
+	press(m, chr('1'))
+	if m.screen == screenWin {
+		t.Error("typing on a machine-solved board produced a win")
+	}
+}
+
+func TestSolveTwiceKeepsMachineCells(t *testing.T) {
+	m := newModel(t)
+	press(m, keyEnter, chr('s'), keyEnter)
+	want := m.g.machine
+	press(m, chr('s'))
+	if m.replay != nil || m.g.machine != want {
+		t.Error("second solve disturbed the solved board")
+	}
+}
+
+func TestClockPausedByDialog(t *testing.T) {
+	m := newModel(t)
+	press(m, keyEnter)
+	m.Update(clockMsg{m.clockGen})
+	if m.g.elapsed != time.Second {
+		t.Fatalf("elapsed = %v", m.g.elapsed)
+	}
+	press(m, chr('r'))
+	m.Update(clockMsg{m.clockGen})
+	if m.g.elapsed != time.Second {
+		t.Errorf("clock ran under a dialog: %v", m.g.elapsed)
+	}
+	press(m, chr('n'))
+	m.Update(clockMsg{m.clockGen})
+	if m.g.elapsed != 2*time.Second {
+		t.Errorf("clock did not resume: %v", m.g.elapsed)
+	}
+}
+
+func TestEditorRejectsFullBoard(t *testing.T) {
+	m := newModel(t)
+	m.screen = screenEditor
+	m.editor.cur, _ = solver.Solve(sudoku.Classic())
+	press(m, keyEnter)
+	if m.screen != screenEditor {
+		t.Error("full board accepted by the editor")
+	}
+}
