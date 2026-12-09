@@ -1,13 +1,17 @@
 package app
 
 import (
+	"context"
 	"regexp"
 	"strings"
 	"testing"
 
 	"charm.land/bubbles/v2/spinner"
 	tea "charm.land/bubbletea/v2"
+
 	"charm.land/lipgloss/v2"
+	"github.com/driver2000/sugoku/internal/store"
+	"github.com/driver2000/sugoku/internal/sudoku"
 )
 
 func newModern(t *testing.T, w, h int) *Model {
@@ -130,5 +134,25 @@ func TestModernSplashGrowsWithTerminal(t *testing.T) {
 	m.Update(tea.WindowSizeMsg{Width: 140, Height: 60})
 	if big := m.pickLogo(); big.w <= small.w {
 		t.Errorf("logo tile %v at 140x60 is not bigger than %v at 60x24", big, small)
+	}
+}
+
+func TestModernLoadClickOnLaterPage(t *testing.T) {
+	m := newModern(t, 100, 24)
+	for _, n := range []string{"g1", "g2", "g3", "g4", "g5", "g6", "g7", "g8"} {
+		if err := m.st.Save(context.Background(), store.Game{Name: n, Givens: sudoku.Classic(), Current: sudoku.Classic()}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	m.openLoad()
+	m.loadSel = len(m.saves) - 1
+	m.Update(tea.WindowSizeMsg{Width: 100, Height: 24})
+	if m.loadL.Paginator.Page == 0 {
+		t.Fatal("test needs the selection on a later page")
+	}
+	want := m.saves[m.loadSel].Name
+	click(t, m, want)
+	if m.prog == nil || m.prog.loaded == nil || m.prog.loaded.Name != want {
+		t.Errorf("clicking %q did not load it: %+v", want, m.prog)
 	}
 }

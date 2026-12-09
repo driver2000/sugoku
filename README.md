@@ -21,7 +21,7 @@ Mocha on a dark terminal, Latte on a light one. Pick another with `-theme <id>`,
 `sugoku -theme tokyo_night`.
 
 Run `sugoku --modern` for the modern interface: a tile logo, a spinner for save and load, bubbles lists that scale
-with the window, and a board that grows from the classic size up to 85 columns wide. It plays the same as the classic
+with the window, and a board that grows from the classic size up to 103 columns wide. It plays the same as the classic
 interface, which stays the default.
 
 ## Controls
