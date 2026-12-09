@@ -113,6 +113,12 @@ type Model struct {
 	burst     anim.Value
 	burstSeed uint32
 
+	onBackground func(dark bool)
+
+	modern     bool
+	enter      anim.Value // 0 to 1 whenever the modern UI changes screen
+	prevScreen screen
+
 	keys     keyMap
 	help     help.Model
 	showHelp bool
@@ -139,6 +145,7 @@ func New(st *store.Store) *Model {
 		toast:     anim.NewPresence(),
 		shake:     anim.NewValue(1, anim.Duration(450*time.Millisecond), anim.Ease(anim.Linear)),
 		burst:     anim.NewValue(1, anim.Duration(1800*time.Millisecond), anim.Ease(anim.Linear)),
+		enter:     anim.NewValue(1, anim.Duration(500*time.Millisecond), anim.Ease(anim.OutCubic)),
 		input:     in,
 		keys:      newKeyMap(),
 		help:      help.New(),
@@ -147,6 +154,13 @@ func New(st *store.Store) *Model {
 	}
 }
 
+// OnBackground sets what to do when the terminal reports whether its
+// background is dark, such as picking a matching theme.
+func (m *Model) OnBackground(f func(dark bool)) { m.onBackground = f }
+
+// SetModern chooses the modern interface over the classic one.
+func (m *Model) SetModern(on bool) { m.modern = on }
+
 // Quit reports whether the player chose to leave the program.
 func (m *Model) Quit() bool { return m.quit }
 
@@ -154,6 +168,7 @@ func (m *Model) Quit() bool { return m.quit }
 func (m *Model) Init() tea.Cmd {
 	return tea.Batch(
 		m.ui.Init(),
+		tea.RequestBackgroundColor,
 		m.splash.Show(),
 		tea.Tick(2200*time.Millisecond, func(time.Time) tea.Msg { return splashDoneMsg{} }),
 	)
@@ -165,6 +180,10 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.width, m.height = msg.Width, msg.Height
+	case tea.BackgroundColorMsg:
+		if m.onBackground != nil {
+			m.onBackground(msg.IsDark())
+		}
 	case tea.KeyPressMsg:
 		cmds = append(cmds, m.handleKey(msg))
 	case splashDoneMsg:
@@ -189,10 +208,16 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			cmds = append(cmds, c)
 		}
 	}
+	if m.screen != m.prevScreen {
+		m.prevScreen = m.screen
+		if m.modern && m.screen != screenWin && m.screen != screenSplash {
+			cmds = append(cmds, m.enter.Play(0, 1))
+		}
+	}
 	cmds = append(
 		cmds,
 		m.ui.Update(msg),
-		anim.Update(msg, &m.splash, &m.dlgP, &m.toast, &m.shake, &m.burst),
+		anim.Update(msg, &m.splash, &m.dlgP, &m.toast, &m.shake, &m.burst, &m.enter),
 	)
 	return m, tea.Batch(cmds...)
 }

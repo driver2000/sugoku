@@ -7,7 +7,6 @@ import (
 	"os"
 
 	tea "charm.land/bubbletea/v2"
-	"charm.land/lipgloss/v2"
 	tint "github.com/lrstanley/bubbletint/v2"
 
 	"github.com/driver2000/sugoku/internal/app"
@@ -23,12 +22,12 @@ func main() {
 
 func run() error {
 	id := flag.String("theme", "", "color theme id, e.g. catppuccin_mocha (default: Catppuccin matching the terminal)")
+	modern := flag.Bool("modern", false, "use the modern interface")
 	flag.Parse()
 	t, err := pickTheme(*id)
 	if err != nil {
 		return err
 	}
-	app.SetTheme(t)
 	path, err := store.DefaultPath()
 	if err != nil {
 		return err
@@ -39,7 +38,14 @@ func run() error {
 	}
 	defer st.Close()
 
-	final, err := tea.NewProgram(app.New(st)).Run()
+	m := app.New(st)
+	m.SetModern(*modern)
+	if t != nil {
+		app.SetTheme(t)
+	} else {
+		m.OnBackground(func(dark bool) { app.SetTheme(catppuccin(dark)) })
+	}
+	final, err := tea.NewProgram(m).Run()
 	if err != nil {
 		return err
 	}
@@ -49,17 +55,22 @@ func run() error {
 	return nil
 }
 
-// pickTheme returns the tint named id, or Catppuccin matching the terminal
-// background (Mocha when dark, Latte when light) when id is empty.
+// pickTheme returns the tint named id, or nil when id is empty, meaning
+// Catppuccin matched to the terminal background once the terminal reports it.
 func pickTheme(id string) (*tint.Tint, error) {
 	if id == "" {
-		if lipgloss.HasDarkBackground(os.Stdin, os.Stdout) {
-			return tint.TintCatppuccinMocha, nil
-		}
-		return tint.TintCatppuccinLatte, nil
+		return nil, nil
 	}
 	if t := tint.DefaultTintsByID(id); t != nil {
 		return t, nil
 	}
 	return nil, fmt.Errorf("unknown theme %q (ids look like catppuccin_mocha, tokyo_night, rose_pine)", id)
+}
+
+// catppuccin is Mocha on a dark terminal and Latte on a light one.
+func catppuccin(dark bool) *tint.Tint {
+	if dark {
+		return tint.TintCatppuccinMocha
+	}
+	return tint.TintCatppuccinLatte
 }

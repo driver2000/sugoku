@@ -1,0 +1,93 @@
+package app
+
+import (
+	"regexp"
+	"strings"
+	"testing"
+
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
+)
+
+func newModern(t *testing.T, w, h int) *Model {
+	t.Helper()
+	m := newModel(t)
+	m.SetModern(true)
+	m.Update(tea.WindowSizeMsg{Width: w, Height: h})
+	return m
+}
+
+var ansiCode = regexp.MustCompile("\x1b\\[[0-9;:]*[A-Za-z]")
+
+// show draws the current screen with its enter animation finished.
+func show(m *Model) []string {
+	m.enter.Set(1)
+	return strings.Split(ansiCode.ReplaceAllString(m.View().Content, ""), "\n")
+}
+
+func TestPickCell(t *testing.T) {
+	for _, c := range []struct {
+		w, h int
+		want cellSize
+	}{
+		{20, 10, classicCell},
+		{58, 20, classicCell},
+		{78, 24, cellSize{5, 2}},
+		{60, 40, cellSize{5, 3}},
+		{100, 40, cellSize{7, 3}},
+		{78, 40, cellSize{7, 3}},
+		{200, 80, cellSize{9, 5}},
+	} {
+		if got := pickCell(c.w, c.h); got != c.want {
+			t.Errorf("pickCell(%d, %d) = %v, want %v", c.w, c.h, got, c.want)
+		}
+	}
+}
+
+func TestModernFitsTerminal(t *testing.T) {
+	for _, sz := range [][2]int{{60, 24}, {80, 24}, {80, 40}, {100, 30}, {132, 50}, {200, 70}} {
+		for _, sc := range []screen{screenMenu, screenDifficulty, screenPlay, screenEditor} {
+			m := newModern(t, sz[0], sz[1])
+			if sc == screenPlay {
+				m.activateMenu(0)
+			}
+			m.screen = sc
+			m.Update(tea.WindowSizeMsg{Width: sz[0], Height: sz[1]})
+			lines := show(m)
+			if len(lines) > sz[1] {
+				t.Errorf("%dx%d screen %d: %d lines", sz[0], sz[1], sc, len(lines))
+			}
+			for _, l := range lines {
+				if w := lipgloss.Width(l); w > sz[0] {
+					t.Errorf("%dx%d screen %d: line is %d wide", sz[0], sz[1], sc, w)
+					break
+				}
+			}
+		}
+	}
+}
+
+func TestModernBoardGrowsWithTerminal(t *testing.T) {
+	rows := func(w, h int) int {
+		m := newModern(t, w, h)
+		m.activateMenu(0)
+		return strings.Count(strings.Join(show(m), "\n"), "┃")
+	}
+	if small, big := rows(60, 24), rows(120, 50); big <= small {
+		t.Errorf("board did not grow: %d bars at 60x24, %d at 120x50", small, big)
+	}
+}
+
+func TestModernSpinnerReplacesBar(t *testing.T) {
+	m := newModern(t, 80, 30)
+	m.activateMenu(0)
+	m.startProgress(&progressJob{title: "Saving...", done: "Game saved!"})
+	first := strings.Join(show(m), "\n")
+	if !strings.Contains(first, "Saving…") || !strings.Contains(first, spinFrames[0]) {
+		t.Fatalf("no spinner in:\n%s", first)
+	}
+	m.prog.step = 2
+	if next := strings.Join(show(m), "\n"); !strings.Contains(next, spinFrames[1]) {
+		t.Errorf("spinner did not turn:\n%s", next)
+	}
+}

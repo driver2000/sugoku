@@ -3,6 +3,7 @@ package app
 import (
 	"fmt"
 	"image"
+	"strings"
 
 	"bloomfx.dev/bloom"
 	"bloomfx.dev/bloom/fx"
@@ -46,16 +47,18 @@ func (m *Model) View() tea.View {
 
 func (m *Model) layout() bloom.Child {
 	var base bloom.Child
-	switch m.screen {
-	case screenSplash:
+	switch {
+	case m.modern:
+		base = m.modernScreen()
+	case m.screen == screenSplash:
 		base = m.splashView()
-	case screenMenu:
+	case m.screen == screenMenu:
 		base = m.menuView()
-	case screenDifficulty:
+	case m.screen == screenDifficulty:
 		base = m.difficultyView()
-	case screenLoad:
+	case m.screen == screenLoad:
 		base = m.loadView()
-	case screenEditor:
+	case m.screen == screenEditor:
 		base = m.editorView()
 	default:
 		base = m.playView()
@@ -80,7 +83,7 @@ func (m *Model) layout() bloom.Child {
 			Presence(m.dlgP, fx.Fade{}))
 	}
 	if m.prog != nil {
-		layers = append(layers, bloom.Layer(m.progressView()).Modal().Backdrop(fx.Dim{Amount: 0.6}))
+		layers = append(layers, bloom.Layer(m.progressLayer()).Modal().Backdrop(fx.Dim{Amount: 0.6}))
 	}
 	if m.toast.Visible() {
 		layers = append(layers, bloom.Layer(bloom.Box(styleToast, bloom.Text(m.toastText).Style(styleOK))).
@@ -147,7 +150,7 @@ func (m *Model) difficultyView() bloom.Child {
 	).Align(bloom.Center))
 }
 
-func (m *Model) loadView() bloom.Child {
+func (m *Model) loadBody() bloom.Child {
 	var body bloom.Child = bloom.Text("No saved games").Style(styleMuted)
 	if len(m.saves) > 0 {
 		body = bloom.List(len(m.saves), func(i int) bloom.Child {
@@ -159,6 +162,11 @@ func (m *Model) loadView() bloom.Child {
 				On(on.Click(func() tea.Cmd { m.loadSel = i; return m.loadSelected() }))
 		}).Keep(m.loadSel)
 	}
+	return body
+}
+
+func (m *Model) loadView() bloom.Child {
+	body := m.loadBody()
 	export := bloom.Text("[e] Export").Style(styleButton).HoverStyle(styleButtonHover).
 		On(on.Click(m.exportSelected))
 	return bloom.Column(
@@ -181,7 +189,7 @@ func (m *Model) editorView() bloom.Child {
 	)
 }
 
-func (m *Model) playView() bloom.Child {
+func (m *Model) playSpec() boardSpec {
 	g := &m.g
 	spec := boardSpec{
 		cur: g.cur, givens: g.givens, machine: g.machine, sel: g.sel,
@@ -200,6 +208,12 @@ func (m *Model) playView() bloom.Child {
 		spec.flash = &m.replay.flash
 		spec.kind = &m.replay.kind
 	}
+	return spec
+}
+
+func (m *Model) playView() bloom.Child {
+	g := &m.g
+	spec := m.playSpec()
 
 	status := fmt.Sprintf(" %s  ·  %d/81", fmtDuration(g.elapsed), g.cur.Clues())
 	switch {
@@ -238,42 +252,56 @@ type boardSpec struct {
 	flash                *[81]uint8
 	kind                 *[81]solver.Kind
 	onClick              func(sudoku.Pos)
+	alt                  bool // shade every other box
 }
 
-const (
-	boardTop    = "┏━━━━━━━━━┳━━━━━━━━━┳━━━━━━━━━┓"
-	boardMid    = "┣━━━━━━━━━╋━━━━━━━━━╋━━━━━━━━━┫"
-	boardBottom = "┗━━━━━━━━━┻━━━━━━━━━┻━━━━━━━━━┛"
-	boardWidth  = 31
-)
+// cellSize is the size of one board cell in terminal columns and rows. The
+// width must be odd so the digit sits in the middle.
+type cellSize struct{ w, h int }
 
-func (m *Model) board(s boardSpec) bloom.Child {
+// classicCell is the board of the classic interface.
+var classicCell = cellSize{3, 1}
+
+// width and height are those of the whole board, lines included.
+func (c cellSize) width() int  { return 9*c.w + 4 }
+func (c cellSize) height() int { return 9*c.h + 4 }
+
+// rule draws one horizontal line of the board's frame.
+func rule(l, mid, r, fill string, c cellSize) string {
+	seg := strings.Repeat(fill, 3*c.w)
+	return l + seg + mid + seg + mid + seg + r
+}
+
+func (m *Model) board(s boardSpec) bloom.Child { return m.boardSized(s, classicCell) }
+
+func (m *Model) boardSized(s boardSpec, size cellSize) bloom.Child {
 	selDigit := s.cur[s.sel]
 	line := func(t string) bloom.Child { return bloom.Text(t).Style(styleLine).NoWrap() }
+	bar := line(strings.Repeat("┃\n", size.h-1) + "┃")
 	var rows []bloom.Child
 	for r := range 9 {
 		switch r {
 		case 0:
-			rows = append(rows, line(boardTop))
+			rows = append(rows, line(rule("┏", "┳", "┓", "━", size)))
 		case 3, 6:
-			rows = append(rows, line(boardMid))
+			rows = append(rows, line(rule("┣", "╋", "┫", "━", size)))
 		}
 		cells := make([]bloom.Child, 0, 13)
 		for c := range 9 {
 			if c%3 == 0 {
-				cells = append(cells, bloom.Fixed(1, line("┃")))
+				cells = append(cells, bloom.Fixed(1, bar))
 			}
 			p := sudoku.PosOf(r, c)
-			cells = append(cells, bloom.Fixed(3, m.cell(s, p, selDigit)))
+			cells = append(cells, bloom.Fixed(size.w, m.cell(s, p, selDigit, size)))
 		}
-		cells = append(cells, bloom.Fixed(1, line("┃")))
+		cells = append(cells, bloom.Fixed(1, bar))
 		rows = append(rows, bloom.Row(cells...))
 	}
-	rows = append(rows, line(boardBottom))
-	return bloom.Box(styleBoard, bloom.Fixed(boardWidth, bloom.Column(rows...))).ID(boardID)
+	rows = append(rows, line(rule("┗", "┻", "┛", "━", size)))
+	return bloom.Box(styleBoard, bloom.Fixed(size.width(), bloom.Column(rows...))).ID(boardID)
 }
 
-func (m *Model) cell(s boardSpec, p sudoku.Pos, selDigit uint8) bloom.Child {
+func (m *Model) cell(s boardSpec, p sudoku.Pos, selDigit uint8, size cellSize) bloom.Child {
 	cv := cellView{
 		digit:    s.cur[p],
 		given:    s.givens[p] != 0,
@@ -282,6 +310,7 @@ func (m *Model) cell(s boardSpec, p sudoku.Pos, selDigit uint8) bloom.Child {
 		selected: p == s.sel,
 		peer:     p != s.sel && sudoku.Peers(p, s.sel),
 		same:     selDigit != 0 && s.cur[p] == selDigit,
+		alt:      s.alt && (p.Row()/3+p.Col()/3)%2 == 1,
 	}
 	if s.flash != nil && s.flash[p] > 0 {
 		cv.flash = 1
@@ -289,7 +318,7 @@ func (m *Model) cell(s boardSpec, p sudoku.Pos, selDigit uint8) bloom.Child {
 			cv.flash = 2
 		}
 	}
-	var n bloom.Child = bloom.Text(cv.text()).Style(cv.style()).NoWrap().ID(cellIDs[p]).
+	var n bloom.Child = bloom.Text(cv.block(size.w, size.h)).Style(cv.style()).NoWrap().ID(cellIDs[p]).
 		On(on.Click(func() tea.Cmd { s.onClick(p); return nil }))
 	if m.shake.Animating() && p == m.shakePos && m.screen == screenPlay {
 		n = bloom.Transition(m.shake.Float(), n, fx.Shake{Amount: 1, Times: 3})
@@ -331,6 +360,13 @@ func (m *Model) dialogView() bloom.Child {
 			button("No (n)", m.closeDialog),
 		),
 	))
+}
+
+func (m *Model) progressLayer() bloom.Child {
+	if m.modern {
+		return m.spinnerView()
+	}
+	return m.progressView()
 }
 
 func (m *Model) progressView() bloom.Child {
