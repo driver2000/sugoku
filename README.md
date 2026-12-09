@@ -49,12 +49,9 @@ Pressing `e` on the load screen writes `<name>.su` into the current directory. T
 
 ## Solver
 
-`internal/solver` has two searches.
-
-- `SolveNaive` is the plain backtracking of the original: take the first empty cell, try 1 to 9, recurse, undo.
-  It is kept as a correctness oracle and a benchmark baseline.
-- `Solve` is the same backtracking with pruning. It keeps bitmasks of the digits used in each row, column and box,
-  always expands the empty cell with the fewest candidates, and cuts a branch as soon as some cell has none.
+`internal/solver` solves with backtracking plus pruning. `Solve` keeps bitmasks of the digits used in each row,
+column and box, always expands the empty cell with the fewest candidates, and cuts a branch as soon as some cell
+has none.
 
 One search function backs `Solve`, `Count` (used to check uniqueness), `Fill` (a random complete grid for the
 generator) and `Trace`. `Trace` yields every placement and removal, and the TUI replays that sequence frame by
@@ -65,7 +62,7 @@ frame for the solve animation.
 ```
 cmd/sugoku        entry point
 internal/sudoku   grid, rules, parsing, the classic puzzle
-internal/solver   backtracking and pruned search, trace
+internal/solver   pruned backtracking search, trace
 internal/generator unique-solution random puzzles
 internal/store    SQLite games and .su export
 internal/app      Bubble Tea model, views, animations
@@ -75,5 +72,5 @@ internal/app      Bubble Tea model, views, animations
 
 ```sh
 go test ./...
-go test -bench . -run '^$' ./internal/solver   # naive vs. pruned
+go test -bench . -run '^$' ./internal/solver
 ```

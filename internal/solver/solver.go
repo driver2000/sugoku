@@ -74,35 +74,3 @@ func Fill(rng *rand.Rand) sudoku.Grid {
 	s.search(noYield, func() bool { return true })
 	return s.g
 }
-
-// SolveNaive is the plain backtracking of the original game: take the first
-// empty cell, try 1..9, recurse, undo. It is the correctness oracle and
-// benchmark baseline for Solve.
-func SolveNaive(g sudoku.Grid) (sudoku.Grid, bool) {
-	if !g.Valid() {
-		return g, false
-	}
-	if naive(&g) {
-		return g, true
-	}
-	return g, false
-}
-
-func naive(g *sudoku.Grid) bool {
-	for p := range sudoku.Pos(81) {
-		if g[p] != 0 {
-			continue
-		}
-		for v := uint8(1); v <= 9; v++ {
-			if g.Allowed(p, v) {
-				g[p] = v
-				if naive(g) {
-					return true
-				}
-				g[p] = 0
-			}
-		}
-		return false
-	}
-	return true
-}

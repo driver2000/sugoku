@@ -20,7 +20,7 @@ const (
 	classicSolution = "534678912672195348198342567859761423426853791713924856961537284287419635345286179"
 	// 17-clue puzzle (minimum known), unique solution.
 	seventeen = "000000010400000000020000000000050407008000300001090000300400200050100000000806000"
-	// Hard for naive row-major backtracking.
+	// A hard puzzle for plain search.
 	hard = "000000000000003085001020000000507000004000100090000000500000073002010000000040009"
 )
 
@@ -45,19 +45,20 @@ func TestSolveClassic(t *testing.T) {
 	}
 }
 
-func TestSolveMatchesNaive(t *testing.T) {
+func TestSolveFixtures(t *testing.T) {
 	for _, s := range fixed {
 		g := mustParse(t, s)
-		want, ok := SolveNaive(g)
-		if !ok {
-			t.Fatalf("naive failed on %s", s)
-		}
 		got, err := Solve(g)
 		if err != nil {
 			t.Fatalf("Solve(%s): %v", s, err)
 		}
-		if got != want || !got.Solved() {
-			t.Errorf("Solve(%s) = %s, naive %s", s, got, want)
+		if !got.Solved() {
+			t.Errorf("Solve(%s) = %s, not solved", s, got)
+		}
+		for i, v := range g {
+			if v != 0 && got[i] != v {
+				t.Errorf("Solve(%s) changed given at %d", s, i)
+			}
 		}
 		if Count(g, 2) != 1 {
 			t.Errorf("fixture %s is not unique", s)
@@ -177,14 +178,7 @@ func TestCount(t *testing.T) {
 	}
 }
 
-func BenchmarkNaive(b *testing.B) {
-	g := mustParse(b, hard)
-	for b.Loop() {
-		SolveNaive(g)
-	}
-}
-
-func BenchmarkPruned(b *testing.B) {
+func BenchmarkSolve(b *testing.B) {
 	g := mustParse(b, hard)
 	for b.Loop() {
 		Solve(g)
