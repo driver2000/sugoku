@@ -40,7 +40,7 @@ var (
 
 // View implements tea.Model.
 func (m *Model) View() tea.View {
-	v := m.ui.View(m.width, m.height, bloom.MinSize(minWidth, minHeight, m.layout()))
+	v := m.ui.ViewSize(m.width, m.height, bloom.MinSize(minWidth, minHeight, m.layout()))
 	v.AltScreen = true
 	return v
 }
